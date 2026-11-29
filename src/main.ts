@@ -15,6 +15,7 @@ import { initSelfPage, renderSelfArticles, renderSelfPage } from './features/sel
 import { initGrowthPage, renderGrowthArticles, renderGrowthPage } from './features/growthPage';
 import { renderFooterLinks, renderInfoPage } from './features/infoPage';
 import { initSync } from './features/sync';
+import { renderTogether } from './features/together';
 import { initAnnouncements } from './features/announce';
 import { initThemeSwitches } from './lib/theme';
 import { takeArticleSource, trackArticleView, watchArticleLinks, watchPrClicks } from './lib/track';
@@ -69,6 +70,7 @@ function start(): void {
     },
     onSelf: renderSelfPage,
     onGrowth: renderGrowthPage,
+    onTogether: renderTogether,
     onInfo: renderInfoPage,
   });
 

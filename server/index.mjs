@@ -13,6 +13,7 @@
 //   GET    /api/articles        公開中の記事（記事は管理画面 /admin.html から書く。server/admin.mjs）
 //   GET    /api/announcements   今出しているお知らせの帯（管理画面から書く）
 //   POST   /api/events          利用状況の集計に1回足す { event, key, source }（server/events.mjs）
+//   GET    /api/together        「見る」：今月、星座ごとに何人が悩みの種を残したか（server/together.mjs）
 //
 // 回数を超えたら 429、DB に届かなければ 503。ブラウザ側はどちらも送信待ちに残して後で送り直す。
 //
@@ -35,6 +36,7 @@ import { handleAdmin } from './admin.mjs';
 import { listPublic } from './articles.mjs';
 import { listActive } from './announcements.mjs';
 import { isValidEvent, recordEvent } from './events.mjs';
+import { together } from './together.mjs';
 import { HttpError, STAR_IDS, isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { clientIp, take } from './rateLimit.mjs';
 
@@ -302,6 +304,13 @@ async function handleEvent(req, res) {
   send(res, 204);
 }
 
+/** 「見る」：今月、みんなが残した悩みの種（星座ごとの人数など。中身は出さない） */
+async function handleTogether(req, res) {
+  const wait = take('articles', clientIp(req));
+  if (wait) return tooMany(res, wait);
+  send(res, 200, await together(), { 'Cache-Control': SHARED_CACHE });
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
@@ -327,6 +336,7 @@ const server = createServer(async (req, res) => {
     else if (path === '/api/articles' && req.method === 'GET') await handleArticles(req, res);
     else if (path === '/api/announcements' && req.method === 'GET') await handleAnnouncements(req, res);
     else if (path === '/api/events' && req.method === 'POST') await handleEvent(req, res);
+    else if (path === '/api/together' && req.method === 'GET') await handleTogether(req, res);
     else if (path.startsWith('/api/')) await handleApi(req, res, path);
     else if (req.method === 'GET') {
       let p;

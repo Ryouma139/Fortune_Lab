@@ -7,6 +7,7 @@ const SECTIONS: Record<Route['view'], string> = {
   site: 'v-site',
   self: 'v-self',
   growth: 'v-growth',
+  together: 'v-together',
   seeds: 'v-seeds',
   article: 'v-article',
   blueprint: 'v-blueprint',
@@ -24,6 +25,7 @@ export function parseHash(hash: string): Route {
   switch (head) {
     case 'self':
     case 'growth':
+    case 'together':
     case 'seeds':
     case 'blueprint':
       return { view: head };
@@ -44,6 +46,7 @@ function tabOf(route: Route): TabKey | null {
     case 'site':
     case 'self':
     case 'growth':
+    case 'together':
     case 'article':
     case 'blueprint':
       return route.view;
@@ -62,12 +65,13 @@ export interface RouteHandlers {
   onArticle: (id?: string) => void;
   onSelf: () => void;
   onGrowth: () => void;
+  onTogether: () => void;
   onInfo: (id: string) => void;
 }
 
 const DEFAULT_TITLE = document.title;
 
-export function initRouter({ onStar, onSeeds, onArticle, onSelf, onGrowth, onInfo }: RouteHandlers): void {
+export function initRouter({ onStar, onSeeds, onArticle, onSelf, onGrowth, onTogether, onInfo }: RouteHandlers): void {
   const render = (): void => {
     const route = parseHash(location.hash);
     document.title = DEFAULT_TITLE;
@@ -76,6 +80,7 @@ export function initRouter({ onStar, onSeeds, onArticle, onSelf, onGrowth, onInf
     if (route.view === 'article') onArticle(route.id);
     if (route.view === 'self') onSelf();
     if (route.view === 'growth') onGrowth();
+    if (route.view === 'together') onTogether();
     if (route.view === 'info') onInfo(route.id);
     (Object.keys(SECTIONS) as Route['view'][]).forEach((k) => {
       byId(SECTIONS[k]).hidden = k !== route.view;

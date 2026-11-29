@@ -241,11 +241,11 @@ export interface InfoPage {
 /* ===================================================================== */
 
 /** 上部の表示切替タブ */
-export type TabKey = 'site' | 'pillar' | 'self' | 'growth' | 'article' | 'blueprint';
+export type TabKey = 'site' | 'pillar' | 'self' | 'growth' | 'together' | 'article' | 'blueprint';
 
 /** URL ハッシュから決まる表示 */
 export type Route =
-  | { view: 'site' | 'self' | 'growth' | 'seeds' | 'blueprint' | 'pillar-index' }
+  | { view: 'site' | 'self' | 'growth' | 'together' | 'seeds' | 'blueprint' | 'pillar-index' }
   | { view: 'star'; star: StarId }
   | { view: 'article'; id?: string }
   | { view: 'info'; id: string };

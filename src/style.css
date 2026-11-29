@@ -5,6 +5,7 @@
   --night:#1E2150; --night-2:#2A2E68; --gold:#D2AA55; --paper:#FBF8F0;
   --ok:#2F6B4F; --warn:#8A3B2E; --warn-soft:#F6E4E0;
   --new:#0B6B65; --new-soft:#DDF1EE; /* 新着（公開から7日）の記事 */
+  --chart-1:#5A5FB8; --chart-mine:#A8792A; /* グラフの棒（見る）。明るい面 #FFF で検証済み */
   --f-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
   --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
@@ -13,11 +14,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#10111B; --surface:#191B2A; --sunk:#14151F; --ink:#ECEBF5; --muted:#A2A4BE; --line:#2C2F45;
   --brass:#D8AD58; --brass-soft:#2E2817; --indigo:#A3A8F2; --indigo-soft:#232650;
-  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; color-scheme:dark}}
+  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; --chart-1:#7F84D6; --chart-mine:#B8913F; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#10111B; --surface:#191B2A; --sunk:#14151F; --ink:#ECEBF5; --muted:#A2A4BE; --line:#2C2F45;
   --brass:#D8AD58; --brass-soft:#2E2817; --indigo:#A3A8F2; --indigo-soft:#232650;
-  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; color-scheme:dark}
+  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; --chart-1:#7F84D6; --chart-mine:#B8913F; color-scheme:dark}
 
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -697,3 +698,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .cards{grid-template-columns:repeat(3,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.tcard .in,.note-pad textarea{transition:none}}
+
+/* 見る（#together） */
+.tg-same{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.tg-same li{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--chart-mine);border-radius:8px;padding:12px 16px}
+.tg-same .ico{width:28px;height:28px;flex:none;color:var(--brass)}
+.tg-list{list-style:none;padding:0;margin:16px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tg-row{display:grid;grid-template-columns:minmax(150px,200px) 1fr 64px;grid-template-areas:"name bar n" "name meta meta";gap:4px 14px;align-items:center;padding:12px 16px}
+.tg-row+.tg-row{border-top:1px solid var(--line)}
+.tg-name{grid-area:name;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tg-name .ico{width:20px;height:20px;color:var(--brass)}
+.tg-name small{color:var(--muted);font-size:12px;width:100%;padding-left:26px}
+.tg-you{font-size:11px;font-weight:700;border:1px solid var(--chart-mine);color:var(--ink);border-radius:999px;padding:0 8px}
+.tg-bar{grid-area:bar;height:12px;display:block}
+.tg-bar span{display:block;height:100%;background:var(--chart-1);border-radius:0 4px 4px 0}
+.tg-row.is-mine .tg-bar span{background:var(--chart-mine)}
+.tg-n{grid-area:n;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tg-n b{font-size:17px;color:var(--ink);font-family:var(--f-mono)}
+.tg-meta{grid-area:meta;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tg-meta small{color:var(--muted);font-size:12px}
+@media (max-width:640px){
+  .tg-row{grid-template-columns:1fr 56px;grid-template-areas:"name n" "bar bar" "meta meta"}
+}
