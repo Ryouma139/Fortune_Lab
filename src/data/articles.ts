@@ -1,38 +1,88 @@
-import type { Article, ArticleInput, ArticleKind, StarId } from '../types';
+import type { Article, ArticleKind, StarId } from '../types';
 import { isStarId } from './icons';
 
 /**
- * 記事レジストリ。src/stars/<star>/articles/<slug>.ts を自動で読み込む。
- * 星座はフォルダ名、slug はファイル名から決まる。
- * 記事を増やすときは、その星座の articles/ にファイルを1つ足すだけでよい
- * （記事一覧・星座ページ・吐き出しの関連記事・トップの新着に自動で載る）。
+ * 記事レジストリ。記事は管理画面（/admin.html）で書き、DB に保存する。
+ * 公開中の記事を API（GET /api/articles）から読み、端末にも控えておく。
+ *
+ * 起動の流れ（src/main.ts）
+ *   1. 端末の控えがあれば、まずそれで描く（すぐ表示できる）
+ *   2. API から最新を読み、変わっていたら描き直す
+ *   控えがない初回は、API の結果を待ってから描く。
+ *
+ * ARTICLES は差し替わるので、ほかのファイルでは import した値をそのつど読むこと（値を変数に写し取らない）。
  */
-const modules = import.meta.glob<{ default: ArticleInput }>('../stars/*/articles/*.ts', { eager: true });
 
-function collect(): Article[] {
-  const list: Article[] = [];
-  const nos = new Map<number, string>();
-  for (const [path, mod] of Object.entries(modules)) {
-    const parts = path.split('/');
-    const star = parts.at(-3);
-    const slug = parts.at(-1)?.replace(/\.ts$/, '');
-    if (!isStarId(star) || !slug) {
-      console.error(`[articles] 星座フォルダが不正です: ${path}`);
-      continue;
-    }
-    const id = `${star}/${slug}`;
-    const dup = nos.get(mod.default.no);
-    if (dup) console.error(`[articles] 通し番号 No.${mod.default.no} が重複しています: ${dup} と ${id}`);
-    nos.set(mod.default.no, id);
-    list.push({ ...mod.default, kind: mod.default.kind ?? 'worry', star, slug, id });
-  }
-  return list.sort((x, y) => y.no - x.no);
+const CACHE_KEY = 'fortunelab.articles.v1';
+
+/** 公開から何日のあいだ「新着」として目立たせるか */
+export const NEW_DAYS = 7;
+
+/** 新しい順（LAB NOTE の通し番号の大きい順） */
+export let ARTICLES: readonly Article[] = [];
+let BY_ID = new Map<string, Article>();
+
+function setArticles(list: readonly Article[]): void {
+  ARTICLES = [...list].sort((x, y) => y.no - x.no);
+  BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 }
 
-/** 新しい順 */
-export const ARTICLES: readonly Article[] = collect();
+const isStrArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
+/** API や控えから来た値を確かめる（形が違うものは捨てる） */
+function isArticle(v: unknown): v is Article {
+  if (typeof v !== 'object' || v === null) return false;
+  const o = v as Record<string, unknown>;
+  return typeof o.id === 'string' && typeof o.slug === 'string' && isStarId(o.star as string) &&
+    o.id === `${String(o.star)}/${o.slug}` &&
+    (o.kind === 'worry' || o.kind === 'self' || o.kind === 'growth') &&
+    typeof o.no === 'number' && typeof o.title === 'string' && isStrArray(o.tags) && isStrArray(o.keywords) &&
+    (o.body === undefined || (typeof o.body === 'object' && o.body !== null));
+}
+
+function parseList(v: unknown): Article[] | null {
+  return Array.isArray(v) ? v.filter(isArticle) : null;
+}
+
+/** 端末の控えを読む。控えがあれば true */
+export function loadCachedArticles(): boolean {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    const list = raw ? parseList(JSON.parse(raw)) : null;
+    if (!list) return false;
+    setArticles(list);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * API から最新を読む。中身が変わったら true（描き直しが要る）。
+ * 届かないときは false で、手元の記事をそのまま使う。
+ */
+export async function refreshArticles(timeoutMs = 8000): Promise<boolean> {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch('/api/articles', { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return false;
+    const list = parseList(((await res.json()) as { articles?: unknown }).articles);
+    if (!list) return false;
+    const json = JSON.stringify(list);
+    if (json === JSON.stringify(ARTICLES)) return false;
+    setArticles(list);
+    try {
+      localStorage.setItem(CACHE_KEY, json);
+    } catch {
+      /* 控えを置けなくても表示はできる */
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function getArticle(id: string): Article | undefined {
   return BY_ID.get(id);
@@ -48,6 +98,13 @@ export function articleHref(a: Article): string {
 
 export function isPublished(a: Article): boolean {
   return a.body !== undefined;
+}
+
+/** 公開から NEW_DAYS 日以内の記事（本文があるものだけ） */
+export function isNew(a: Article, now = Date.now()): boolean {
+  if (!a.publishedAt || !isPublished(a)) return false;
+  const t = Date.parse(a.publishedAt);
+  return now - t >= 0 && now - t < NEW_DAYS * 86_400_000;
 }
 
 export function articleNo(a: Article): string {

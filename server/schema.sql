@@ -36,3 +36,32 @@ CREATE TABLE IF NOT EXISTS seeds (
   updated_at       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS seeds_user_recorded ON seeds (user_id, recorded_at DESC);
+
+-- 記事。管理画面（/admin.html）から書く。公開側に出すのは status = 'published' かつ published_at を過ぎたものだけ
+CREATE TABLE IF NOT EXISTS articles (
+  id               text PRIMARY KEY,                -- '<star>/<slug>'。URL は #article/<id>。作った後は変えない
+  star             text NOT NULL CHECK (star IN
+                     ('hoshi','ne','kaze','hana','mori','ame','umi','taiyo','tsuki','mi','yama','kawa')),
+  slug             text NOT NULL CHECK (slug ~ '^[a-z0-9][a-z0-9-]{0,47}$'),
+  kind             text NOT NULL DEFAULT 'worry' CHECK (kind IN ('worry','self','growth')),
+  no               integer NOT NULL UNIQUE CHECK (no > 0),  -- LAB NOTE の通し番号
+  title            text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+  tags             text[] NOT NULL DEFAULT '{}',
+  keywords         text[] NOT NULL DEFAULT '{}',    -- 吐き出しとの照合に使う語
+  target_keywords  text[] NOT NULL DEFAULT '{}',    -- 狙う検索キーワード（設計メモ）
+  body             jsonb,                           -- NULL = 準備中（一覧には出るが本文はない）
+  status           text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+  published_at     timestamptz,                     -- 公開日時。未来なら予約公開
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  CHECK (id = star || '/' || slug),
+  CHECK (status = 'draft' OR published_at IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS articles_public ON articles (status, published_at);
+
+-- 管理者のログイン（合言葉のハッシュだけを置く）
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash  bytea PRIMARY KEY,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL
+);

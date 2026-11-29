@@ -81,8 +81,8 @@ npm run typecheck  # 型チェックのみ
 | `#site` | トップ（吐き出しノート・今夜の星座カード・12の星座・新着） | `index.html` ＋ `src/features/` |
 | `#pillar` | 12の星座ページ一覧（季節ごと） | `src/stars/*/star.ts` |
 | `#pillar/<星座>` | 星座ページ（詳細版 or テンプレ版） | `src/stars/<星座>/` |
-| `#article` | 記事一覧（星座で絞り込み） | `src/stars/*/articles/` |
-| `#article/<星座>/<slug>` | 記事 | `src/stars/<星座>/articles/<slug>.ts` |
+| `#article` | 記事一覧（星座で絞り込み） | DB の `articles`（管理画面 `/admin.html` で書く） |
+| `#article/<星座>/<slug>` | 記事 | DB の `articles` |
 | `#self` | 知る（診断・思考のクセ・星図・知る記事） | `src/features/selfPage.ts` |
 | `#growth` | 変わる（実験の記録・実験ライブラリ・1週間の実験・変わる記事） | `src/features/growthPage.ts` |
 | `#seeds` | 種の記録（過去の吐き出しの記録） | 端末の localStorage |
@@ -123,7 +123,7 @@ src/
     router.ts           ハッシュURLの振り分け
     …
   lib/
-    define.ts           defineStar / definePillar / defineArticle / definePage
+    define.ts           defineStar / definePillar / definePage
     seedStore.ts        種の保存（localStorage）
     dom.ts              DOM ヘルパー
 ```
@@ -214,25 +214,20 @@ interface Seed {
 
 ### 記事を追加する
 
-その星座の `articles/` にファイルを1つ置くだけです。星座はフォルダ名、URLはファイル名から決まります。
+記事は DB（Neon の `articles` テーブル）に保存し、管理画面で書きます。
 
-```ts
-// src/stars/ame/articles/sleep.ts → #article/ame/sleep
-import { defineArticle } from '../../../lib/define';
+1. 管理者のパスワードを作る（最初の1回だけ）：`npm run admin:password`。表示されたパスワードを控え、API サーバーを起動し直す
+2. `http://localhost:5173/admin.html`（本番は `/admin.html`）を開いてログインする
+3. 「新しい記事を書く」→ 星座・スラッグ（URL）・タイトル・本文などを入れて保存する
 
-export default defineArticle({
-  kind: 'growth',               // 省略時は 'worry'
-  no: 34,                       // LAB NOTE 通し番号（サイト全体で一意）
-  title: '眠れない夜に…',        // 【雨の星座】は自動で付く
-  tags: ['休息'],
-  keywords: ['眠れ', '夜'],      // 吐き出しの文章と照合する語
-  targetKeywords: ['眠れない 不安'],
-  updated: '2026-11-30',
-  body: { /* lead, ventPrompt, experiment など */ }, // 無ければ「準備中」
-});
-```
+| 状態 | サイトでの見え方 |
+|---|---|
+| 下書き | 出ない |
+| 公開（公開日時が未来） | 予約。その日時になったら出る |
+| 公開（本文なし） | 一覧には出るが「準備中」 |
+| 公開（公開から7日以内） | トップの新着・記事一覧で NEW の印と目立つ色（`--new`） |
 
-記事一覧・星座ページ・吐き出しの関連記事・トップの新着・（kind に応じて）知る／変わるに自動で載ります。見本は `src/stars/mori/articles/tired.ts`。
+公開すると、記事一覧・星座ページ・吐き出しの関連記事・トップの新着・（種別に応じて）知る／変わるに自動で載ります。サイトは記事を `GET /api/articles` で読み、端末にも控えるので、2回目以降はすぐ表示されます（反映まで最大1分）。
 
 ### 星座ページを詳細版にする
 

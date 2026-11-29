@@ -54,7 +54,8 @@ function indexCard(s: Star): string {
     `<span class="s-count">記事 ${articlesOf(s.id).length}本</span></a>`;
 }
 
-function renderIndex(): void {
+/** 星座一覧。記事数を出すので、記事が変わったら描き直す */
+export function renderStarIndex(): void {
   const byMonth = new Map(STARS.map((s) => [s.month as number, s]));
   byId('star-index').innerHTML = SEASONS.map(({ season, months, note: n }) => {
     const cards = months.map((m) => byMonth.get(m)).filter((s): s is Star => s !== undefined).map(indexCard).join('');
@@ -295,7 +296,7 @@ export function renderStarPage(id: StarId): void {
 }
 
 export function initStarPages(): void {
-  renderIndex();
+  renderStarIndex();
   initIndexBirth();
 
   const page = byId('star-page');

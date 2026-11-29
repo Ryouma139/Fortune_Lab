@@ -1,4 +1,4 @@
-import type { ArticleInput, InfoPage, PillarDetail, Star } from '../types';
+import type { InfoPage, PillarDetail, Star } from '../types';
 
 /*
  * src/stars/<id>/ に置くファイル用のヘルパー。
@@ -13,11 +13,6 @@ export function defineStar(star: Star): Star {
 /** src/stars/<id>/pillar.ts（任意。詳細版の星座ページ） */
 export function definePillar(pillar: PillarDetail): PillarDetail {
   return pillar;
-}
-
-/** src/stars/<id>/articles/<slug>.ts */
-export function defineArticle(article: ArticleInput): ArticleInput {
-  return article;
 }
 
 /** src/pages/<id>.ts（運営者情報・ポリシーなど） */

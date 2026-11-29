@@ -1,5 +1,5 @@
 import type { Article } from '../types';
-import { articleHref, articleNo, isPublished } from '../data/articles';
+import { articleHref, articleNo, isNew, isPublished } from '../data/articles';
 import { getStar } from '../data/stars';
 import { starIcon } from '../data/icons';
 import { esc } from '../lib/dom';
@@ -13,7 +13,7 @@ export function articleList(articles: readonly Article[], seedId: string | null,
     const done = read.includes(a.id);
     return `<li><a href="${articleHref(a)}" data-article="${a.id}"${seedId ? ` data-seed="${seedId}"` : ''}>` +
       `${starIcon(a.star)}<span class="a-body"><span class="a-meta">${esc(s.name)}の星座 ・ ${articleNo(a)}` +
-      `${isPublished(a) ? '' : ' ・ 準備中'}${done ? ' ・ <span class="a-read">読んだ</span>' : ''}</span>` +
+      `${isPublished(a) ? '' : ' ・ 準備中'}${isNew(a) ? ' ・ <span class="new-text">NEW</span>' : ''}${done ? ' ・ <span class="a-read">読んだ</span>' : ''}</span>` +
       `<span class="a-title">${esc(a.title)}</span></span></a></li>`;
   }).join('')}</ul>`;
 }

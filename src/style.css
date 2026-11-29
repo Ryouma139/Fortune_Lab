@@ -4,6 +4,7 @@
   --brass:#8E661B; --brass-soft:#F3EAD6; --indigo:#2D3170; --indigo-soft:#E4E4F3;
   --night:#1E2150; --night-2:#2A2E68; --gold:#D2AA55; --paper:#FBF8F0;
   --ok:#2F6B4F; --warn:#8A3B2E; --warn-soft:#F6E4E0;
+  --new:#0B6B65; --new-soft:#DDF1EE; /* 新着（公開から7日）の記事 */
   --f-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
   --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
@@ -12,11 +13,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#10111B; --surface:#191B2A; --sunk:#14151F; --ink:#ECEBF5; --muted:#A2A4BE; --line:#2C2F45;
   --brass:#D8AD58; --brass-soft:#2E2817; --indigo:#A3A8F2; --indigo-soft:#232650;
-  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; color-scheme:dark}}
+  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#10111B; --surface:#191B2A; --sunk:#14151F; --ink:#ECEBF5; --muted:#A2A4BE; --line:#2C2F45;
   --brass:#D8AD58; --brass-soft:#2E2817; --indigo:#A3A8F2; --indigo-soft:#232650;
-  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; color-scheme:dark}
+  --ok:#7CC3A0; --warn:#E59A8B; --warn-soft:#3A2220; --new:#5FD3C6; --new-soft:#123A36; color-scheme:dark}
 
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -57,6 +58,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .chip{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--indigo-soft);color:var(--indigo);white-space:nowrap}
 .chip.brass{background:var(--brass-soft);color:var(--brass)}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.new{background:var(--new);color:var(--surface);font-weight:700;letter-spacing:.06em}
+.new-text{color:var(--new);font-weight:700}
 .btn{display:inline-flex;align-items:center;gap:6px;background:var(--indigo);color:var(--surface);border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer}
 .btn.ghost{background:none;color:var(--indigo);border:1px solid var(--indigo)}
 .btn.brass{background:var(--brass);color:var(--surface)}
@@ -155,6 +158,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .thumb .no{position:absolute;left:12px;top:8px;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em}
 .post h3{font-size:15.5px;font-family:var(--f-body);font-weight:700}
 .post .meta{display:flex;gap:6px;flex-wrap:wrap}
+/* 新着：サムネイルの枠・NEW の印・タイトルの色 */
+.post.is-new .thumb{box-shadow:0 0 0 2px var(--new)}
+.post.is-new h3{color:var(--new)}
+.new-badge{position:absolute;right:10px;top:8px;background:var(--new);color:var(--surface);font-family:var(--f-mono);font-size:10px;font-weight:700;letter-spacing:.12em;padding:2px 8px;border-radius:999px}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;min-width:0}
 .box h3{font-size:20px}
@@ -483,6 +490,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .al-list li+li{border-top:1px solid var(--line)}
 .al-list a{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:12px 16px;text-decoration:none;color:var(--ink)}
 .al-list a:hover{background:var(--sunk)}
+.al-chips{display:flex;gap:6px;align-items:center}
+.al-list li.is-new{background:var(--new-soft);box-shadow:inset 3px 0 0 var(--new)}
+.al-list li.is-new .al-title{color:var(--new);font-weight:700}
 .al-list .mono{color:var(--muted)}
 .al-title{font-weight:500;min-width:0}
 .side-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:13.5px}

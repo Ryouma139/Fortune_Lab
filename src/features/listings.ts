@@ -1,4 +1,4 @@
-import { ARTICLES, articleHref, articleNo } from '../data/articles';
+import { ARTICLES, NEW_DAYS, articleHref, articleNo, isNew } from '../data/articles';
 import { STARS, getStar } from '../data/stars';
 import { starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
@@ -11,12 +11,20 @@ function chipClass(tag: string): string {
   return 'chip';
 }
 
-/** トップの新着 LAB NOTE */
+/** トップの新着 LAB NOTE。公開から NEW_DAYS 日の記事は NEW の印と色で目立たせる */
 export function renderPosts(): void {
-  byId('posts').innerHTML = ARTICLES.slice(0, POSTS_ON_TOP).map((p) => {
+  const el = byId('posts');
+  if (!ARTICLES.length) {
+    el.innerHTML = '<p class="muted">記事を読み込んでいます…</p>';
+    return;
+  }
+  el.innerHTML = ARTICLES.slice(0, POSTS_ON_TOP).map((p) => {
     const s = getStar(p.star);
-    return `<a class="post" href="${articleHref(p)}">` +
-      `<div class="thumb"><span class="no">${articleNo(p)}</span><span class="k">${esc(s.name)}</span>${starIcon(p.star)}</div>` +
+    const fresh = isNew(p);
+    return `<a class="post${fresh ? ' is-new' : ''}" href="${articleHref(p)}">` +
+      `<div class="thumb"><span class="no">${articleNo(p)}</span>` +
+      (fresh ? `<span class="new-badge" title="公開から${NEW_DAYS}日以内">NEW</span>` : '') +
+      `<span class="k">${esc(s.name)}</span>${starIcon(p.star)}</div>` +
       `<div class="meta">${[`${s.name}の星座`, ...p.tags].map((t) => `<span class="${chipClass(t)}">${esc(t)}</span>`).join('')}</div>` +
       `<h3>${esc(p.title)}</h3></a>`;
   }).join('');

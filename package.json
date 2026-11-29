@@ -8,6 +8,7 @@
     "dev:api": "node --env-file-if-exists=.env --watch server/index.mjs",
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.mjs",
+    "admin:password": "node server/admin-password.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

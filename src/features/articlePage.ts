@@ -1,5 +1,5 @@
 import type { Article, ArticleBody, Star, StarId } from '../types';
-import { ARTICLES, articleHref, articleNo, articlesOf, getArticle, isPublished } from '../data/articles';
+import { ARTICLES, NEW_DAYS, articleHref, articleNo, articlesOf, getArticle, isNew, isPublished } from '../data/articles';
 import { STARS, getStar } from '../data/stars';
 import { isStarId, starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
@@ -141,6 +141,7 @@ function renderList(): string {
   const counts = new Map<StarId, number>();
   ARTICLES.forEach((a) => counts.set(a.star, (counts.get(a.star) ?? 0) + 1));
   const published = ARTICLES.filter(isPublished).length;
+  const fresh = ARTICLES.filter((a) => isNew(a)).length;
 
   const filters = `<div class="al-filter" role="group" aria-label="星座で絞り込む">` +
     `<button type="button" data-afilter="" aria-pressed="${listFilter === null}">すべて <b>${ARTICLES.length}</b></button>` +
@@ -150,16 +151,20 @@ function renderList(): string {
     }).join('') + `</div>`;
 
   const groups = STARS.filter((s) => (listFilter ? s.id === listFilter : (counts.get(s.id) ?? 0) > 0)).map((s) => {
-    const rows = articlesOf(s.id).map((a) =>
-      `<li><a href="${articleHref(a)}"><span class="mono">${articleNo(a)}</span><span class="al-title">${esc(a.title)}</span>` +
-      `<span class="chip${isPublished(a) ? ' brass' : ''}">${isPublished(a) ? '公開' : '準備中'}</span></a></li>`).join('');
+    const rows = articlesOf(s.id).map((a) => {
+      const fresh = isNew(a);
+      return `<li${fresh ? ' class="is-new"' : ''}><a href="${articleHref(a)}"><span class="mono">${articleNo(a)}</span><span class="al-title">${esc(a.title)}</span>` +
+        `<span class="al-chips">` +
+        (fresh ? `<span class="chip new" title="公開から${NEW_DAYS}日以内">NEW</span>` : '') +
+        `<span class="chip${isPublished(a) ? ' brass' : ''}">${isPublished(a) ? '公開' : '準備中'}</span></span></a></li>`;
+    }).join('');
     return `<section class="al-group"><h2>${starIcon(s.id)}${esc(s.name)}の星座<span>${esc(s.view)}</span><a href="#pillar/${s.id}">星座ページ</a></h2><ul class="al-list">${rows}</ul></section>`;
   }).join('');
 
   return `<div class="al-head"><p class="mono eyebrow">LAB NOTE</p><h1>記事一覧</h1>` +
-    `<p class="muted">12の星座ごとに記事をまとめています。公開 ${published} 本 ／ 準備中 ${ARTICLES.length - published} 本</p>` +
+    `<p class="muted">12の星座ごとに記事をまとめています。公開 ${published} 本 ／ 準備中 ${ARTICLES.length - published} 本${fresh ? ` ／ <span class="new-text">新着 ${fresh} 本</span>` : ''}</p>` +
     `<label class="toggle-notes"><input type="checkbox" id="anotes"${notesOn ? ' checked' : ''}> 設計メモを表示</label></div>` +
-    `<div class="note"><b>HOW TO ADD</b>記事は src/stars/&lt;星座&gt;/articles/&lt;slug&gt;.ts に1ファイル1記事で追加する。置いたフォルダの星座に自動で紐づき、この一覧・星座ページ・吐き出しの関連記事・トップの新着に載る。URL は #article/&lt;星座&gt;/&lt;slug&gt;。body を書くまでは「準備中」。</div>` +
+    `<div class="note"><b>HOW TO ADD</b>記事は管理画面（/admin.html）で書く。公開すると、この一覧・星座ページ・吐き出しの関連記事・トップの新着に載り、公開から${NEW_DAYS}日は NEW の印が付く。公開日時を未来にすると予約公開。URL は #article/&lt;星座&gt;/&lt;slug&gt;。本文を書くまでは「準備中」。</div>` +
     filters + groups;
 }
 

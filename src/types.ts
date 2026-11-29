@@ -106,8 +106,8 @@ export interface PillarDetail {
 }
 
 /* =====================================================================
- * 記事：src/stars/<star>/articles/<slug>.ts（1ファイル1記事）
- * 星座とIDはフォルダ名・ファイル名から決まる。
+ * 記事：管理画面（/admin.html）で書き、DB（articles テーブル）に保存する。
+ * 公開側は GET /api/articles で公開中のものだけを読む（src/data/articles.ts）。
  * ===================================================================== */
 
 /** A記事テンプレートの本文。設計書「06 A記事テンプレート」の順に表示される */
@@ -146,7 +146,7 @@ export interface ArticleBody {
  */
 export type ArticleKind = 'worry' | 'self' | 'growth';
 
-/** 記事ファイルに書く内容。body が無いものは「準備中」 */
+/** 記事の中身。body が無いものは「準備中」 */
 export interface ArticleInput {
   /** 省略時は 'worry' */
   kind?: ArticleKind;
@@ -165,13 +165,16 @@ export interface ArticleInput {
   body?: ArticleBody;
 }
 
-/** 読み込み後の記事（フォルダ・ファイル名から star / slug / id を付与） */
+/** 公開側で使う記事 */
 export interface Article extends ArticleInput {
   kind: ArticleKind;
   star: StarId;
+  /** 半角英小文字・数字・ハイフン */
   slug: string;
   /** `${star}/${slug}`。URL は #article/<id> */
   id: string;
+  /** 公開日時（ISO 8601）。ここから NEW_DAYS 日は「新着」として目立たせる */
+  publishedAt?: string;
 }
 
 /* =====================================================================

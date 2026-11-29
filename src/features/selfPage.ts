@@ -125,11 +125,16 @@ function starMapHtml(): string {
 
 /* ---------- 入口 ---------- */
 
+/** 知る記事の一覧。記事が変わったら描き直す */
+export function renderSelfArticles(): void {
+  const arts = articlesByKind('self');
+  byId('self-articles').innerHTML = arts.length ? articleList(arts, null) : '<p class="muted">準備中です。</p>';
+}
+
 export function initSelfPage(): void {
   byId('self-quiz').innerHTML = quizHtml();
   byId('self-habits').innerHTML = habitsHtml();
-  const arts = articlesByKind('self');
-  byId('self-articles').innerHTML = arts.length ? articleList(arts, null) : '<p class="muted">準備中です。</p>';
+  renderSelfArticles();
   initQuiz();
 }
 

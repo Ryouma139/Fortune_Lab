@@ -116,9 +116,14 @@ function talkHtml(): string {
 function renderLibrary(): void { byId('growth-library').innerHTML = libraryHtml(); }
 function renderWeek(): void { byId('growth-week').innerHTML = weekHtml(); }
 
-export function initGrowthPage(): void {
+/** 変わる記事の一覧。記事が変わったら描き直す */
+export function renderGrowthArticles(): void {
   const arts = articlesByKind('growth');
   byId('growth-articles').innerHTML = arts.length ? articleList(arts, null) : '<p class="muted">準備中です。</p>';
+}
+
+export function initGrowthPage(): void {
+  renderGrowthArticles();
   renderLibrary();
 
   byId('v-growth').addEventListener('click', (e) => {

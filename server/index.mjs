@@ -10,6 +10,7 @@
 //   PUT    /api/seeds           { seeds: Seed[] } をまとめて保存（初回の移行用）
 //   DELETE /api/seeds/:id       種を1件削除
 //   DELETE /api/seeds           種を全件削除
+//   GET    /api/articles        公開中の記事（記事は管理画面 /admin.html から書く。server/admin.mjs）
 //
 // 回数を超えたら 429、DB に届かなければ 503。ブラウザ側はどちらも送信待ちに残して後で送り直す。
 //
@@ -18,6 +19,7 @@
 //   PORT              待ち受けるポート（省略時 8787）
 //   TRUST_PROXY       前段のプロキシ（cloudflare / xff）。server/rateLimit.mjs を参照
 //   RATE_LIMIT_SCALE  回数制限の倍率（省略時 1）
+//   ADMIN_PASSWORD_HASH  管理者のパスワードのハッシュ（npm run admin:password で作る。無ければ管理画面は使えない）
 //
 // 本番では dist/ の静的ファイルも配信する（npm run build の後に npm start）。
 
@@ -27,6 +29,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool } from './db.mjs';
+import { handleAdmin } from './admin.mjs';
+import { listPublic } from './articles.mjs';
+import { HttpError, STAR_IDS, isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { clientIp, take } from './rateLimit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,8 +50,6 @@ const BODY_LIMIT = {
   birth: 1024,
   bulk: 512 * 1024,  // 種300件
 };
-
-const STAR_IDS = new Set(['hoshi', 'ne', 'kaze', 'hana', 'mori', 'ame', 'umi', 'taiyo', 'tsuki', 'mi', 'yama', 'kawa']);
 
 /* ---------- DB ---------- */
 
@@ -161,53 +164,11 @@ const isMonthOrNull = (v) => v === null || (Number.isInteger(v) && v >= 1 && v <
 
 /* ---------- HTTP ---------- */
 
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function parseCookies(header = '') {
-  const out = {};
-  for (const part of header.split(';')) {
-    const i = part.indexOf('=');
-    if (i > 0) {
-      try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* 壊れた値は無視 */ }
-    }
-  }
-  return out;
-}
-
 function setTokenCookie(res, token) {
   res.setHeader('Set-Cookie', [
     `${COOKIE}=${token}`, 'Path=/api', 'HttpOnly', 'SameSite=Lax', `Max-Age=${COOKIE_MAX_AGE}`,
     ...(IS_PROD ? ['Secure'] : []),
   ].join('; '));
-}
-
-function send(res, status, body, headers = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
-  res.end(body === undefined ? '' : JSON.stringify(body));
-}
-
-function readJson(req, limit) {
-  if (Number(req.headers['content-length'] ?? 0) > limit) return Promise.reject(new HttpError(413, 'too large'));
-  return new Promise((ok, ng) => {
-    let size = 0;
-    const chunks = [];
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > limit) {
-        ng(new HttpError(413, 'too large'));
-        req.destroy();
-      } else chunks.push(c);
-    });
-    req.on('end', () => {
-      try { ok(JSON.parse(Buffer.concat(chunks).toString('utf8') || 'null')); } catch { ng(new HttpError(400, 'bad json')); }
-    });
-    req.on('error', ng);
-  });
 }
 
 /** 要求の種類。回数制限の区分と本文の上限を決める。当てはまらなければ null */
@@ -226,8 +187,6 @@ function routeOf(method, path) {
   return null;
 }
 
-const tooMany = (res, wait) => send(res, 429, { error: 'too many requests' }, { 'Retry-After': String(wait) });
-
 let rejected = 0; // 回数制限で断った数（1分ごとにログへ）
 
 async function handleApi(req, res, path) {
@@ -235,7 +194,7 @@ async function handleApi(req, res, path) {
   if (!route) return send(res, 404, { error: 'not found' });
 
   // 別サイトからのフォーム送信などを弾く（同一オリジンの fetch は JSON で来る）
-  if (req.method !== 'GET' && !String(req.headers['content-type'] ?? '').startsWith('application/json')) {
+  if (req.method !== 'GET' && !isJsonRequest(req)) {
     return send(res, 415, { error: 'json only' });
   }
 
@@ -306,6 +265,13 @@ async function handleApi(req, res, path) {
   }
 }
 
+/** 公開中の記事の一覧。誰が見ても同じなので、ブラウザと CDN に1分だけ置いてよい */
+async function handleArticles(req, res) {
+  const wait = take('articles', clientIp(req));
+  if (wait) return tooMany(res, wait);
+  send(res, 200, { articles: await listPublic() }, { 'Cache-Control': 'public, max-age=60' });
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
@@ -327,7 +293,9 @@ function serveStatic(res, path) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', 'http://x').pathname;
   try {
-    if (path.startsWith('/api/')) await handleApi(req, res, path);
+    if (path.startsWith('/api/admin/')) await handleAdmin(req, res, path);
+    else if (path === '/api/articles' && req.method === 'GET') await handleArticles(req, res);
+    else if (path.startsWith('/api/')) await handleApi(req, res, path);
     else if (req.method === 'GET') {
       let p;
       try { p = decodeURIComponent(path); } catch { return send(res, 400, { error: 'bad path' }); }
