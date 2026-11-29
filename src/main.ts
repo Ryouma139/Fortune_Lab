@@ -1,6 +1,7 @@
 import './style.css';
 import { hydrateIcons } from './data/icons';
 import { loadCachedArticles, refreshArticles } from './data/articles';
+import { PR_LINK } from './data/pr';
 import { bindJumpLinks, bindNotesToggle } from './lib/dom';
 import { initRouter, parseHash } from './features/router';
 import { initVentNote } from './features/ventNote';
@@ -18,6 +19,12 @@ import { initSync } from './features/sync';
 function start(): void {
   hydrateIcons();
   renderFooterLinks();
+
+  // index.html に直接書いた PR ボタンも、行き先を src/data/pr.ts にそろえる
+  document.querySelectorAll<HTMLAnchorElement>('[data-pr-link]').forEach((a) => {
+    a.href = PR_LINK.url;
+    a.textContent = PR_LINK.label;
+  });
 
   // トップ
   initVentNote();

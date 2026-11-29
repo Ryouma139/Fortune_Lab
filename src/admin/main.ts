@@ -368,7 +368,116 @@ async function save(a: AdminArticle | null): Promise<void> {
   }
 }
 
+/* ---------- アカウント（パスワードの変更・ログイン中の端末） ---------- */
+
+interface AdminSession {
+  id: string;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  userAgent: string | null;
+  ip: string | null;
+  current: boolean;
+}
+
+const PASSWORD_MIN = 12;
+
+/** User-Agent → 「Edge（Windows）」のような短い名前 */
+function deviceName(ua: string | null): string {
+  if (!ua) return '不明な端末';
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'ブラウザ';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+  return os ? `${browser}（${os}）` : browser;
+}
+
+async function showAccount(flash = ''): Promise<void> {
+  if (dirty && !window.confirm('保存していない変更があります。移動しますか？')) return;
+  dirty = false;
+  root.innerHTML = '<p class="ad-muted">読み込んでいます…</p>';
+  const { sessions } = await api<{ sessions: AdminSession[] }>('GET', '/api/admin/sessions');
+
+  root.innerHTML =
+    (flash ? message(flash) : '') +
+    `<h1 class="ad-h1">アカウント</h1>` +
+
+    `<form class="ad-card ad-form ad-narrow" id="pw-form" novalidate>` +
+    `<h2>パスワードを変える</h2>` +
+    `<p class="ad-muted">変えると、この端末以外はすべてログアウトされます。</p>` +
+    field('今のパスワード', `<input type="password" id="pw-current" autocomplete="current-password" required>`) +
+    field('新しいパスワード', `<input type="password" id="pw-next" autocomplete="new-password" minlength="${PASSWORD_MIN}" required>`,
+      `${PASSWORD_MIN}文字以上。ほかのサイトと同じものは使わない`) +
+    field('新しいパスワード（確認）', `<input type="password" id="pw-confirm" autocomplete="new-password" required>`) +
+    `<div id="pw-msg"></div>` +
+    `<button type="submit" class="btn">パスワードを変える</button></form>` +
+
+    `<section class="ad-card">` +
+    `<div class="ad-bar"><h2>ログイン中の端末 <span class="ad-muted">${sessions.length}台</span></h2>` +
+    `<button type="button" class="btn ghost danger" id="logout-all">すべての端末からログアウト</button></div>` +
+    `<p class="ad-muted">見覚えのない端末があれば、その端末をログアウトさせて、パスワードを変えてください。ログインは${7}日で切れます。</p>` +
+    `<table class="ad-table ad-sessions"><thead><tr><th>端末</th><th>IP</th><th>ログイン</th><th>最後に使った日時</th><th></th></tr></thead><tbody>` +
+    sessions.map((s) =>
+      `<tr><td>${esc(deviceName(s.userAgent))}${s.current ? ' <span class="ad-state new">この端末</span>' : ''}</td>` +
+      `<td class="mono">${esc(s.ip ?? '—')}</td>` +
+      `<td>${esc(fmt.format(new Date(s.createdAt)))}</td>` +
+      `<td>${esc(fmt.format(new Date(s.lastSeenAt)))}</td>` +
+      `<td>${s.current ? '' : `<button type="button" class="ad-link danger" data-revoke="${esc(s.id)}">ログアウトさせる</button>`}</td></tr>`,
+    ).join('') +
+    `</tbody></table></section>`;
+
+  byId<HTMLFormElement>('pw-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const current = byId<HTMLInputElement>('pw-current').value;
+    const next = byId<HTMLInputElement>('pw-next').value;
+    const confirmation = byId<HTMLInputElement>('pw-confirm').value;
+    const msg = byId('pw-msg');
+    if (next.length < PASSWORD_MIN) {
+      msg.innerHTML = message(`新しいパスワードは${PASSWORD_MIN}文字以上にしてください。`, 'error');
+      return;
+    }
+    if (next !== confirmation) {
+      msg.innerHTML = message('新しいパスワードと確認が一致しません。', 'error');
+      return;
+    }
+    void (async () => {
+      try {
+        const { loggedOut } = await api<{ loggedOut: number }>('PUT', '/api/admin/password', { current, next });
+        await showAccount(`パスワードを変えました。${loggedOut ? `ほかの端末 ${loggedOut} 台をログアウトさせました。` : ''}`);
+      } catch (err) {
+        msg.innerHTML = message((err as Error).message, 'error');
+      }
+    })();
+  });
+
+  byId('logout-all').addEventListener('click', () => {
+    if (!window.confirm('この端末を含む、すべての端末からログアウトします。よろしいですか？')) return;
+    void (async () => {
+      await api('DELETE', '/api/admin/sessions');
+      showLogin();
+    })();
+  });
+
+  root.querySelector('.ad-sessions')?.addEventListener('click', (e) => {
+    const id = (e.target as Element).closest<HTMLElement>('[data-revoke]')?.dataset.revoke;
+    if (!id || !window.confirm('この端末をログアウトさせますか？')) return;
+    void (async () => {
+      try {
+        await api('DELETE', `/api/admin/sessions/${encodeURIComponent(id)}`);
+        await showAccount('端末をログアウトさせました。');
+      } catch (err) {
+        root.insertAdjacentHTML('afterbegin', message((err as Error).message, 'error'));
+      }
+    })();
+  });
+}
+
 /* ---------- 入口 ---------- */
+
+byId('ad-articles').addEventListener('click', () => {
+  if (!dirty || window.confirm('保存していない変更があります。移動しますか？')) void showList();
+});
+byId('ad-account').addEventListener('click', () => void showAccount());
 
 byId('ad-logout').addEventListener('click', () => {
   void (async () => {

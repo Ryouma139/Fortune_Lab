@@ -6,6 +6,7 @@ import { getPillar, hasDetailedPillar } from '../data/pillars';
 import { articleHref, articlesOf, getArticleIn } from '../data/articles';
 import { iconSvg, starIcon } from '../data/icons';
 import { byId, esc, scrollToSection } from '../lib/dom';
+import { prButton, prNote } from '../data/pr';
 import { articleList } from './articleLinks';
 
 /*
@@ -137,10 +138,10 @@ function articlesBlock(s: Star): string {
   return list.length ? articleList(list, null) : '<p class="t small muted">この星座の記事は準備中です。</p>';
 }
 
-function ctaBox(heading: string, points: readonly string[], s: Star): string {
+function ctaBox(heading: string, points: readonly string[]): string {
   return `<div class="cta-box"><span class="mono">PR｜話して整理したい夜に</span><h4>${esc(heading)}</h4>` +
     (points.length ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '') +
-    `<a class="btn brass" href="${pillarHref(s.id)}">電話占いの選び方を見る</a><small>料金・特典は各公式サイトで最新情報をご確認ください。</small></div>`;
+    prButton() + prNote() + `</div>`;
 }
 
 function relLink(s: Star, text: string): string {
@@ -233,7 +234,7 @@ function renderDetail(s: Star, p: PillarDetail): string {
   sections.push({
     id: 'p-cta', toc: '話して整理する', title: '一人で整理しきれないとき',
     html: `<p class="t">書き出しても、気持ちがまとまらない夜もあります。それも自然なことです。身近な人には話しにくいことも、利害関係のない相手になら話しやすいことがあります。</p>` +
-      ctaBox(p.cta.heading, p.cta.points, s) + note('cta'),
+      ctaBox(p.cta.heading, p.cta.points) + note('cta'),
   });
   sections.push({
     id: 'p-articles', toc: '記事と関連する星座', title: `${s.name}の星座の記事と、一緒に読みたい星座`,
@@ -277,7 +278,7 @@ function renderTemplate(s: Star): string {
     `<section>${h2('今日の実験')}<p class="t exp">${esc(s.experiment)}</p><p class="t small muted">5分以内でできることだけ。やってみたら、それで実験は成功です。</p></section>` +
     `<section>${h2(`${label}の1週間の実験`)}<p class="t small muted">どれも5分以内。気になったものを1つ選んで、できたらそれで成功です。</p>${weekGrid(s)}</section>` +
     `<section>${h2(`${label}の記事`)}${articlesBlock(s)}</section>` +
-    `<section>${h2('一人で整理しきれないとき')}${ctaBox(`${s.view}の悩みを、匿名で、自宅から相談する`, [], s)}</section>` +
+    `<section>${h2('一人で整理しきれないとき')}${ctaBox(`${s.view}の悩みを、匿名で、自宅から相談する`, [])}</section>` +
     `<section>${h2(`${label}と一緒に読みたい星座`)}<div class="rel">${relLink(prev, `${prev.view}が気になるときに`)}${relLink(next, `${next.view}が気になるときに`)}` +
       `<a href="#pillar">${iconSvg('<circle cx="20" cy="20" r="14"/><path d="M20 6v28M6 20h28"/>')}<span><b>12の星座一覧</b>ほかの星座も見てみる</span></a></div></section>` +
     `<section>${h2('よくある質問')}${faqBlock([])}</section>` +

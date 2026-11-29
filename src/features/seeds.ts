@@ -3,6 +3,7 @@ import { STARS, getStar } from '../data/stars';
 import { getArticle } from '../data/articles';
 import { isStarId, starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
+import { prButton, prNote } from '../data/pr';
 import { clearSeeds, loadSeeds, removeSeed, updateSeed } from '../lib/seedStore';
 import { articleList, bindReadTracking } from './articleLinks';
 
@@ -42,7 +43,7 @@ function repeatNotice(seeds: readonly Seed[]): string {
   return `<div class="cta-box"><span class="mono">PR｜話して整理したいときに</span>` +
     `<h4>この${REPEAT_DAYS}日で、${esc(hit.name)}の星座の悩みを${counts.get(hit.id)}回吐き出しています</h4>` +
     `<p class="muted">同じ悩みが続くのは、それだけ大切にしていることだからです。書いても整理しきれないときは、利害関係のない相手に話してみる方法もあります。</p>` +
-    `<a class="btn brass" href="#pillar/${hit.id}">話して整理する方法を見る</a><small>料金・特典は各公式サイトで最新情報をご確認ください。</small></div>`;
+    prButton() + prNote() + `</div>`;
 }
 
 function seedCard(seed: Seed): string {

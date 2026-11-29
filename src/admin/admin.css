@@ -45,7 +45,7 @@ body.admin{background:var(--bg);color:var(--ink);font-family:var(--f-body);margi
 .ad-field{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
 .ad-field>span{font-size:13px;font-weight:700}
 .ad-field small{color:var(--muted);font-size:12px}
-.ad-form input[type=text],.ad-form input[type=number],.ad-form input[type=datetime-local],.ad-form select,.ad-form textarea,
+.ad-form input[type=text],.ad-form input[type=number],.ad-form input[type=datetime-local],.ad-form input[type=password],.ad-form select,.ad-form textarea,
 .ad-login input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
 .ad-form textarea{resize:vertical}
 .ad-form input:disabled,.ad-form select:disabled{opacity:.6}
@@ -56,3 +56,12 @@ body.admin{background:var(--bg);color:var(--ink);font-family:var(--f-body);margi
 .ad-faq label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .ad-faq .ad-link{align-self:flex-start;font-size:13px}
 .ad-actions{display:flex;align-items:center;justify-content:space-between;gap:16px}
+
+/* アカウント */
+.ad-h1{font-size:22px;margin:0 0 16px}
+.ad-card h2{font-size:17px;margin:0 0 8px}
+.ad-narrow{max-width:520px}
+.ad-sessions{margin:12px 0 0}
+.ad-sessions tbody tr{cursor:default}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.ad-head .ad-link{font-size:14px}

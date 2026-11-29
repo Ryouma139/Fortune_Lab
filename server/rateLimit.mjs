@@ -15,6 +15,7 @@ export const LIMITS = {
   newUser: { capacity: 20, per: HOUR },  // 新しい匿名 ID を作る
   articles: { capacity: 60, per: MIN },  // 記事の一覧（公開側）
   login:   { capacity: 5, per: 15 * MIN }, // 管理者のログイン（パスワードの総当たり対策）
+  password: { capacity: 5, per: 15 * MIN }, // パスワードの変更（今のパスワードの総当たり対策）
   admin:   { capacity: 120, per: MIN },  // 管理画面の操作
 };
 
@@ -81,11 +82,18 @@ setInterval(() => {
  */
 const TRUST_PROXY = process.env.TRUST_PROXY ?? '';
 
-export function clientIp(req) {
+/** 送り主の IP アドレスそのもの（表示用） */
+export function rawClientIp(req) {
   let ip = '';
   if (TRUST_PROXY === 'cloudflare') ip = String(req.headers['cf-connecting-ip'] ?? '');
   else if (TRUST_PROXY === 'xff') ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-  return groupKey(ip || req.socket.remoteAddress || 'unknown');
+  ip = ip || req.socket.remoteAddress || 'unknown';
+  return ip.replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, '$1').slice(0, 64);
+}
+
+/** 回数制限で数える単位（IPv6 は /64 でまとめる） */
+export function clientIp(req) {
+  return groupKey(rawClientIp(req));
 }
 
 /**

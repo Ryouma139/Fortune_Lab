@@ -1,29 +1,29 @@
-// 管理者のパスワードを作り、そのハッシュを .env の ADMIN_PASSWORD_HASH に書く（npm run admin:password）。
+// 管理者のパスワードを設定し直す（npm run admin:password）。パスワードを忘れたとき・最初の設定に使う。
 //
-//   npm run admin:password            ランダムなパスワードを作って表示する
-//   npm run admin:password -- <パスワード>  指定したパスワードを使う（12文字以上）
+//   npm run admin:password                  ランダムなパスワードを作って表示する
+//   npm run admin:password -- <パスワード>   指定したパスワードを使う（12文字以上）
 //
+// 新しいパスワードのハッシュを DB（admin_credentials）に保存し、ログイン中の端末をすべてログアウトさせる。
 // パスワードそのものはどこにも保存しない。表示されたものを控えておくこと。
-// 書き換えた後は API サーバーを起動し直す。
+// サーバーの起動し直しは要らない。ふだんの変更は管理画面の「アカウント」から行う。
 
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { hashPassword } from './password.mjs';
+import { pool } from './db.mjs';
+import { PASSWORD_MIN, storePassword } from './admin.mjs';
 
-const ENV = new URL('../.env', import.meta.url);
 const given = process.argv[2];
-if (given !== undefined && given.length < 12) {
-  console.error('パスワードは12文字以上にしてください。');
+if (given !== undefined && given.length < PASSWORD_MIN) {
+  console.error(`パスワードは${PASSWORD_MIN}文字以上にしてください。`);
   process.exit(1);
 }
 const password = given ?? randomBytes(18).toString('base64url');
-const hash = await hashPassword(password);
 
-const lines = existsSync(ENV) ? readFileSync(ENV, 'utf8').split(/\r?\n/) : [];
-const i = lines.findIndex((l) => l.startsWith('ADMIN_PASSWORD_HASH='));
-if (i >= 0) lines[i] = `ADMIN_PASSWORD_HASH=${hash}`;
-else lines.push('', '# 管理者のパスワードのハッシュ（npm run admin:password で作る）', `ADMIN_PASSWORD_HASH=${hash}`);
-writeFileSync(ENV, lines.join('\n').replace(/\n*$/, '\n'));
-
-console.log('.env の ADMIN_PASSWORD_HASH を書き換えました。API サーバーを起動し直してください。');
-if (!given) console.log(`管理者のパスワード: ${password}\n（この画面にしか出ません。控えておいてください）`);
+try {
+  await storePassword(password);
+  const { rowCount } = await pool.query('DELETE FROM admin_sessions');
+  console.log(`管理者のパスワードを設定しました。ログイン中だった ${rowCount} 台の端末をログアウトさせました。`);
+  if (!given) console.log(`管理者のパスワード: ${password}\n（この画面にしか出ません。控えておいてください）`);
+} finally {
+  await pool.end();
+}
+process.exit(0); // 回数制限のタイマーなどを待たずに終わる

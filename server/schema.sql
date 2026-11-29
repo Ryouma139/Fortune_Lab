@@ -65,3 +65,17 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   created_at  timestamptz NOT NULL DEFAULT now(),
   expires_at  timestamptz NOT NULL
 );
+
+-- 管理者のパスワード（1行だけ）。管理画面で変えられる。無ければ環境変数 ADMIN_PASSWORD_HASH を使う
+CREATE TABLE IF NOT EXISTS admin_credentials (
+  id             smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  password_hash  text NOT NULL,
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- ログイン中の端末の一覧に出す項目
+ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS id uuid NOT NULL DEFAULT gen_random_uuid();  -- 画面で使う番号（合言葉とは別）
+ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS user_agent text;                              -- ブラウザ・OS（200文字まで）
+ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS ip text;                                      -- ログインした IP
+ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz NOT NULL DEFAULT now();
+CREATE UNIQUE INDEX IF NOT EXISTS admin_sessions_id ON admin_sessions (id);

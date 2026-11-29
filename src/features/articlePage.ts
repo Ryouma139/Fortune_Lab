@@ -3,6 +3,7 @@ import { ARTICLES, NEW_DAYS, articleHref, articleNo, articlesOf, getArticle, isN
 import { STARS, getStar } from '../data/stars';
 import { isStarId, starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
+import { prButton, prNote } from '../data/pr';
 
 /** 設計メモ（A記事テンプレート共通） */
 const NOTES = {
@@ -37,7 +38,7 @@ function sideBox(a: Article): string {
     : '<p>ほかの記事は準備中です。</p>';
   return `<aside class="side"><div class="sticky side">` +
     `<div class="box"><p class="mono eyebrow">FREE</p><h3>今夜の星座診断</h3><p>12問・約2分</p><a class="btn" href="#self">診断する</a></div>` +
-    `<div class="box"><p class="mono eyebrow">PR</p><h3>電話占いの選び方</h3><p>料金・特典・相談ジャンルで比較</p><a class="btn brass" href="${articleHref(a)}">比較を見る</a></div>` +
+    `<div class="box"><p class="mono eyebrow">PR</p><h3>話して整理したいときは</h3><p>電話で占い師に相談できます</p>${prButton()}</div>` +
     `<div class="box"><h3>${esc(s.name)}の星座の記事</h3>${list}<p><a href="#pillar/${s.id}">${esc(s.name)}の星座ページへ</a></p></div>` +
     `</div></aside>`;
 }
@@ -103,7 +104,7 @@ function renderBody(a: Article, body: ArticleBody): string {
     `<p><b>${esc(body.experiment.action)}</b>${esc(body.experiment.detail)}</p>` +
     `<div class="cta-box"><span class="mono">PR｜話して整理したい夜に</span><h4>${esc(cta.heading)}</h4>` +
     `<ul>${cta.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` +
-    `<a class="btn brass" href="${articleHref(a)}">電話占いの選び方を見る</a><small>料金・特典は各公式サイトで最新情報をご確認ください。</small></div>` +
+    prButton() + prNote() + `</div>` +
     note('cta') +
 
     h2('次に読む') +

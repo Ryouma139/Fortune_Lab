@@ -5,6 +5,7 @@ import { getPillar } from '../data/pillars';
 import { articlesByKind } from '../data/articles';
 import { isStarId, starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
+import { prButton, prNote } from '../data/pr';
 import { loadSeeds } from '../lib/seedStore';
 import { articleList } from './articleLinks';
 import { topSeedStar } from './selfPage';
@@ -102,13 +103,10 @@ function weekHtml(): string {
 /* ---------- 5. 続けても変わらないとき ---------- */
 
 function talkHtml(): string {
-  const top = topSeedStar();
-  const s = top ? getStar(top) : undefined;
   return `<div class="cta-box"><span class="mono">PR｜話して整理したいときに</span>` +
     `<h4>続けても変わらないときは、話して整理する方法も</h4>` +
     `<p class="muted">実験を続けても気持ちが動かないのは、あなたのせいではありません。一人で抱えている時間が長いほど、言葉にしにくくなることがあります。</p>` +
-    `<a class="btn brass" href="${s ? `#pillar/${s.id}` : '#pillar'}">電話占いの選び方を見る</a>` +
-    `<small>料金・特典は各公式サイトで最新情報をご確認ください。</small></div>`;
+    prButton() + prNote() + `</div>`;
 }
 
 /* ---------- 入口 ---------- */
