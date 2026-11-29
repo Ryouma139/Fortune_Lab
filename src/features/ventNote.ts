@@ -2,6 +2,7 @@ import type { Seed, StarId } from '../types';
 import { VENT_CATEGORIES, getStar } from '../data/stars';
 import { isStarId } from '../data/icons';
 import { byId, esc } from '../lib/dom';
+import { track } from '../lib/track';
 import { addSeed, newSeedId } from '../lib/seedStore';
 import { matchVent } from './matcher';
 import { articleList, bindReadTracking } from './articleLinks';
@@ -63,6 +64,9 @@ export function initVentNote(): void {
     const tags = VENT_CATEGORIES.filter((c) => selected.has(c.star)).map((c) => c.label);
     const r = matchVent(ta.value, [...selected]);
     const s = getStar(r.star);
+    // 集計：推定した星座の回数と、辞書の語が1つも見つからなかった回数だけ（文章は送らない）
+    track('vent', r.star);
+    if (r.matched.length === 0) track('vent_no_match');
 
     let seedId: string | null = null;
     let seedMsg: string;

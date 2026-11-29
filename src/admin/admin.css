@@ -77,3 +77,18 @@ body.admin{background:var(--bg);color:var(--ink);font-family:var(--f-body);margi
 .ad-head .theme-switch button{color:var(--paper);opacity:.75}
 .ad-head .theme-switch button:hover{opacity:1;color:var(--paper)}
 .ad-head .theme-switch button[aria-pressed="true"]{background:var(--paper);color:var(--night);opacity:1}
+
+/* 数字 */
+.ad-period{display:inline-flex;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px}
+.ad-period button{font:inherit;font-size:13px;background:none;border:0;color:var(--muted);padding:4px 14px;border-radius:999px;cursor:pointer}
+.ad-period button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+.ad-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0 24px}
+.ad-kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.ad-kpi span{font-size:13px;color:var(--muted)}
+.ad-kpi b{font-size:28px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ad-kpi small{font-size:12px;color:var(--muted)}
+.ad-num td,.ad-num th{font-variant-numeric:tabular-nums}
+.ad-num td:not(:first-child),.ad-num th:not(:first-child),.ad-table .r{text-align:right}
+.ad-num tbody tr,.ad-card .ad-table tbody tr{cursor:default}
+.ad-scroll{overflow-x:auto}
+.ad-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 20px}

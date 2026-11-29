@@ -1,6 +1,7 @@
 import { STARS, getStar } from '../data/stars';
 import { CARD_BACK_ICON, iconSvg, isStarId, starIcon } from '../data/icons';
 import { byId, esc, shuffle } from '../lib/dom';
+import { track } from '../lib/track';
 
 const LABELS = ['A', 'B', 'C'] as const;
 
@@ -33,6 +34,7 @@ export function initTonightCards(): void {
     if (!card || picked || !isStarId(card.dataset.id)) return;
     picked = true;
     const s = getStar(card.dataset.id);
+    track('card_draw', s.id);
     card.classList.add('flipped');
     card.setAttribute('aria-label', `${s.name}の星座`);
     cardsEl.querySelectorAll('.tcard').forEach((o) => {

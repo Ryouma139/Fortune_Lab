@@ -14,6 +14,7 @@ export const LIMITS = {
   bulk:    { capacity: 10, per: HOUR },  // まとめて保存（初回の移行）
   newUser: { capacity: 20, per: HOUR },  // 新しい匿名 ID を作る
   articles: { capacity: 60, per: MIN },  // 記事の一覧（公開側）
+  events:  { capacity: 120, per: MIN },  // 利用状況の集計（閲覧・クリックなど）
   login:   { capacity: 5, per: 15 * MIN }, // 管理者のログイン（パスワードの総当たり対策）
   password: { capacity: 5, per: 15 * MIN }, // パスワードの変更（今のパスワードの総当たり対策）
   admin:   { capacity: 120, per: MIN },  // 管理画面の操作

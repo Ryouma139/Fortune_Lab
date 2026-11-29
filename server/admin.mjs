@@ -17,6 +17,7 @@
 //   POST   /api/admin/announcements        お知らせを追加
 //   PUT    /api/admin/announcements/:id    お知らせを更新
 //   DELETE /api/admin/announcements/:id    お知らせを削除
+//   GET    /api/admin/stats?days=7         利用状況の集計（7 / 30 / 90 日）
 //   GET    /api/admin/articles             下書き・予約を含むすべての記事
 //   PUT    /api/admin/articles/:star/:slug 記事の保存（追加・更新）
 //   DELETE /api/admin/articles/:star/:slug 記事の削除
@@ -28,6 +29,7 @@ import { createAnnouncement, deleteAnnouncement, listAllAnnouncements, updateAnn
 import { isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { hashPassword, verifyPassword } from './password.mjs';
 import { clientIp, rawClientIp, take } from './rateLimit.mjs';
+import { stats } from './events.mjs';
 
 const COOKIE = 'fl_admin';
 const SESSION_DAYS = 7;
@@ -171,6 +173,12 @@ export async function handleAdmin(req, res, path) {
     const { rowCount } = await pool.query('DELETE FROM admin_sessions WHERE id = $1', [s[1]]);
     if (s[1] === sessionId) setSessionCookie(res, '', 0);
     return rowCount ? send(res, 204) : send(res, 404, { error: 'not found' });
+  }
+
+  /* ----- 数字 ----- */
+  if (req.method === 'GET' && path === '/api/admin/stats') {
+    const days = Number(new URL(req.url ?? '', 'http://x').searchParams.get('days'));
+    return send(res, 200, await stats([7, 30, 90].includes(days) ? days : 7));
   }
 
   /* ----- お知らせ ----- */

@@ -106,7 +106,7 @@ function talkHtml(): string {
   return `<div class="cta-box"><span class="mono">PR｜話して整理したいときに</span>` +
     `<h4>続けても変わらないときは、話して整理する方法も</h4>` +
     `<p class="muted">実験を続けても気持ちが動かないのは、あなたのせいではありません。一人で抱えている時間が長いほど、言葉にしにくくなることがあります。</p>` +
-    prButton() + prNote() + `</div>`;
+    prButton('growth') + prNote() + `</div>`;
 }
 
 /* ---------- 入口 ---------- */

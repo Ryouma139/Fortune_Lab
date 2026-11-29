@@ -17,12 +17,16 @@ import { renderFooterLinks, renderInfoPage } from './features/infoPage';
 import { initSync } from './features/sync';
 import { initAnnouncements } from './features/announce';
 import { initThemeSwitches } from './lib/theme';
+import { takeArticleSource, trackArticleView, watchArticleLinks, watchPrClicks } from './lib/track';
+import { getArticle } from './data/articles';
 
 function start(): void {
   hydrateIcons();
   renderFooterLinks();
   initThemeSwitches();
   initAnnouncements();
+  watchArticleLinks();
+  watchPrClicks();
 
   // index.html に直接書いた PR ボタンも、行き先を src/data/pr.ts にそろえる
   document.querySelectorAll<HTMLAnchorElement>('[data-pr-link]').forEach((a) => {
@@ -57,7 +61,12 @@ function start(): void {
   initRouter({
     onStar: renderStarPage,
     onSeeds: renderSeeds,
-    onArticle: renderArticleView,
+    onArticle: (id) => {
+      renderArticleView(id);
+      // 集計：記事を開いた回数（同じ端末・同じ日・同じ記事は1回）
+      const source = takeArticleSource();
+      if (id && getArticle(id)) trackArticleView(id, source);
+    },
     onSelf: renderSelfPage,
     onGrowth: renderGrowthPage,
     onInfo: renderInfoPage,

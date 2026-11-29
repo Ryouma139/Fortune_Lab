@@ -3,6 +3,7 @@ import { STARS } from '../data/stars';
 import { articlesByKind, articlesOf } from '../data/articles';
 import { starIcon } from '../data/icons';
 import { byId, esc } from '../lib/dom';
+import { track } from '../lib/track';
 import { loadSeeds } from '../lib/seedStore';
 import { articleList } from './articleLinks';
 
@@ -81,6 +82,7 @@ function initQuiz(): void {
     const ranked = STARS.map((s, order) => ({ s, score: a.get(s.id) ?? 0, order }))
       .sort((x, y) => y.score - x.score || x.order - y.order);
     const top = ranked[0];
+    track('quiz_done', top && top.score > 0 ? top.s.id : 'none');
     if (!top || top.score === 0) {
       out.innerHTML = `<h3>今夜は、大きく揺れている星座はなさそうです</h3>` +
         `<p class="muted">それも大切な状態です。気になる星座があれば、<a href="#pillar">12の星座</a>から読んでみてください。</p>`;

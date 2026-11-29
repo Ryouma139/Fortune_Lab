@@ -12,6 +12,7 @@
 //   DELETE /api/seeds           種を全件削除
 //   GET    /api/articles        公開中の記事（記事は管理画面 /admin.html から書く。server/admin.mjs）
 //   GET    /api/announcements   今出しているお知らせの帯（管理画面から書く）
+//   POST   /api/events          利用状況の集計に1回足す { event, key, source }（server/events.mjs）
 //
 // 回数を超えたら 429、DB に届かなければ 503。ブラウザ側はどちらも送信待ちに残して後で送り直す。
 //
@@ -33,6 +34,7 @@ import { pool } from './db.mjs';
 import { handleAdmin } from './admin.mjs';
 import { listPublic } from './articles.mjs';
 import { listActive } from './announcements.mjs';
+import { isValidEvent, recordEvent } from './events.mjs';
 import { HttpError, STAR_IDS, isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { clientIp, take } from './rateLimit.mjs';
 
@@ -287,6 +289,19 @@ async function handleAnnouncements(req, res) {
   send(res, 200, { announcements: await listActive() }, { 'Cache-Control': SHARED_CACHE });
 }
 
+/**
+ * 利用状況の集計に1回足す。Cookie は読まない（誰が送ったかは記録しない）。
+ * 決まった種類・キー以外は、黙って捨てる（204）。
+ */
+async function handleEvent(req, res) {
+  if (!isJsonRequest(req)) return send(res, 415, { error: 'json only' });
+  const wait = take('events', clientIp(req));
+  if (wait) return tooMany(res, wait);
+  const body = await readJson(req, 512);
+  if (isValidEvent(body)) await recordEvent(body);
+  send(res, 204);
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon',
@@ -311,6 +326,7 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/admin/')) await handleAdmin(req, res, path);
     else if (path === '/api/articles' && req.method === 'GET') await handleArticles(req, res);
     else if (path === '/api/announcements' && req.method === 'GET') await handleAnnouncements(req, res);
+    else if (path === '/api/events' && req.method === 'POST') await handleEvent(req, res);
     else if (path.startsWith('/api/')) await handleApi(req, res, path);
     else if (req.method === 'GET') {
       let p;

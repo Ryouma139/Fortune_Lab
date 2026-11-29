@@ -43,7 +43,7 @@ function repeatNotice(seeds: readonly Seed[]): string {
   return `<div class="cta-box"><span class="mono">PR｜話して整理したいときに</span>` +
     `<h4>この${REPEAT_DAYS}日で、${esc(hit.name)}の星座の悩みを${counts.get(hit.id)}回吐き出しています</h4>` +
     `<p class="muted">同じ悩みが続くのは、それだけ大切にしていることだからです。書いても整理しきれないときは、利害関係のない相手に話してみる方法もあります。</p>` +
-    prButton() + prNote() + `</div>`;
+    prButton('seeds') + prNote() + `</div>`;
 }
 
 function seedCard(seed: Seed): string {

@@ -141,7 +141,7 @@ function articlesBlock(s: Star): string {
 function ctaBox(heading: string, points: readonly string[]): string {
   return `<div class="cta-box"><span class="mono">PR｜話して整理したい夜に</span><h4>${esc(heading)}</h4>` +
     (points.length ? `<ul>${points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : '') +
-    prButton() + prNote() + `</div>`;
+    prButton('star') + prNote() + `</div>`;
 }
 
 function relLink(s: Star, text: string): string {

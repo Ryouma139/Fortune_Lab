@@ -95,3 +95,13 @@ CREATE TABLE IF NOT EXISTS announcements (
   CHECK ((link_label IS NULL) = (link_url IS NULL))
 );
 CREATE INDEX IF NOT EXISTS announcements_period ON announcements (starts_at, ends_at);
+
+-- 利用状況の集計（1日ごとの回数だけ）。誰が何をしたかは記録しない
+CREATE TABLE IF NOT EXISTS events_daily (
+  day     date NOT NULL,                 -- 日本時間の日付
+  event   text NOT NULL,                 -- article_view / vent / vent_no_match / quiz_done / pr_click / card_draw
+  key     text NOT NULL DEFAULT '',      -- 記事 ID・星座 ID・PR の置き場所など
+  source  text NOT NULL DEFAULT '',      -- どこから（記事の閲覧のみ）
+  count   integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, event, key, source)
+);

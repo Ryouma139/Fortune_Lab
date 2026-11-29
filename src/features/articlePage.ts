@@ -38,7 +38,7 @@ function sideBox(a: Article): string {
     : '<p>ほかの記事は準備中です。</p>';
   return `<aside class="side"><div class="sticky side">` +
     `<div class="box"><p class="mono eyebrow">FREE</p><h3>今夜の星座診断</h3><p>12問・約2分</p><a class="btn" href="#self">診断する</a></div>` +
-    `<div class="box"><p class="mono eyebrow">PR</p><h3>話して整理したいときは</h3><p>電話で占い師に相談できます</p>${prButton()}</div>` +
+    `<div class="box"><p class="mono eyebrow">PR</p><h3>話して整理したいときは</h3><p>電話で占い師に相談できます</p>${prButton('article-side')}</div>` +
     `<div class="box"><h3>${esc(s.name)}の星座の記事</h3>${list}<p><a href="#pillar/${s.id}">${esc(s.name)}の星座ページへ</a></p></div>` +
     `</div></aside>`;
 }
@@ -104,7 +104,7 @@ function renderBody(a: Article, body: ArticleBody): string {
     `<p><b>${esc(body.experiment.action)}</b>${esc(body.experiment.detail)}</p>` +
     `<div class="cta-box"><span class="mono">PR｜話して整理したい夜に</span><h4>${esc(cta.heading)}</h4>` +
     `<ul>${cta.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` +
-    prButton() + prNote() + `</div>` +
+    prButton('article') + prNote() + `</div>` +
     note('cta') +
 
     h2('次に読む') +

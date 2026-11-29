@@ -610,9 +610,134 @@ async function showAnnouncements(flash = '', editing: AdminAnnouncement | null |
   });
 }
 
+/* ---------- 数字（利用状況の集計） ---------- */
+
+interface Stats {
+  days: number;
+  totals: Record<string, number>;
+  daily: { day: string; event: string; n: number }[];
+  byKey: { event: string; key: string; source: string; n: number }[];
+  articles: Record<string, { title: string; no: number }>;
+}
+
+const EVENT_LABEL: Record<string, string> = {
+  article_view: '記事の閲覧', vent: '吐き出し', quiz_done: '診断の完了', pr_click: 'PR のクリック', card_draw: '星座カード',
+};
+const SOURCE_LABEL: Record<string, string> = {
+  posts: 'トップの新着', vent: '吐き出しの結果', star: '星座ページ', list: '記事一覧', related: '記事の横',
+  self: '知る', growth: '変わる', seeds: '種の記録', other: 'その他', direct: '直接・検索など',
+};
+const PR_LABEL: Record<string, string> = {
+  top: 'トップ', article: '記事の本文', 'article-side': '記事の横', star: '星座ページ', growth: '変わる', seeds: '種の記録',
+};
+
+let statsDays = 7;
+
+const num = (n: number): string => n.toLocaleString('ja-JP');
+const pct = (a: number, b: number): string => (b ? `${Math.round((a / b) * 100)}%` : '—');
+
+async function showStats(): Promise<void> {
+  if (dirty && !window.confirm('保存していない変更があります。移動しますか？')) return;
+  dirty = false;
+  root.innerHTML = '<p class="ad-muted">読み込んでいます…</p>';
+  const s = await api<Stats>('GET', `/api/admin/stats?days=${statsDays}`);
+  const t = (e: string): number => s.totals[e] ?? 0;
+  const sumBy = (event: string, by: 'key' | 'source'): Map<string, number> => {
+    const m = new Map<string, number>();
+    s.byKey.filter((r) => r.event === event).forEach((r) => m.set(r[by], (m.get(r[by]) ?? 0) + r.n));
+    return m;
+  };
+
+  // 日ごと（期間の全日を並べる。記録のない日は 0）
+  const days: string[] = [];
+  for (let i = s.days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() + 9 * 3600_000 - i * 86_400_000); // 日本時間の日付
+    days.push(d.toISOString().slice(0, 10));
+  }
+  const cell = (day: string, e: string): number => s.daily.find((r) => r.day === day && r.event === e)?.n ?? 0;
+  const dailyEvents = ['article_view', 'vent', 'quiz_done', 'pr_click', 'card_draw'];
+
+  // 記事のランキング
+  const articleRows = new Map<string, { total: number; sources: Map<string, number> }>();
+  s.byKey.filter((r) => r.event === 'article_view').forEach((r) => {
+    const row = articleRows.get(r.key) ?? { total: 0, sources: new Map<string, number>() };
+    row.total += r.n;
+    row.sources.set(r.source, (row.sources.get(r.source) ?? 0) + r.n);
+    articleRows.set(r.key, row);
+  });
+  const ranking = [...articleRows.entries()].sort((a, b) => b[1].total - a[1].total).slice(0, 30);
+  const viewSources = sumBy('article_view', 'source');
+
+  // 星座ごと
+  const vent = sumBy('vent', 'key');
+  const quiz = sumBy('quiz_done', 'key');
+  const card = sumBy('card_draw', 'key');
+  const pr = sumBy('pr_click', 'key');
+
+  root.innerHTML =
+    `<div class="ad-bar"><h1 class="ad-h1">数字</h1><div class="ad-period" role="group" aria-label="期間">` +
+    [7, 30, 90].map((d) => `<button type="button" data-days="${d}" aria-pressed="${d === s.days}">${d}日</button>`).join('') +
+    `</div></div>` +
+    `<p class="ad-muted">直近${s.days}日（今日を含む・日本時間）。誰が何をしたかは記録せず、回数だけを数えています。記事の閲覧は、同じ端末・同じ日・同じ記事を1回と数えます。</p>` +
+
+    `<div class="ad-kpis">` +
+    dailyEvents.map((e) => `<div class="ad-kpi"><span>${EVENT_LABEL[e]}</span><b>${num(t(e))}</b>` +
+      (e === 'vent' ? `<small>辞書の語なし ${num(t('vent_no_match'))}（${pct(t('vent_no_match'), t('vent'))}）</small>` : '') +
+      (e === 'pr_click' ? `<small>記事の閲覧あたり ${pct(t('pr_click'), t('article_view'))}</small>` : '') +
+      `</div>`).join('') +
+    `</div>` +
+
+    `<section class="ad-card"><h2>日ごと</h2><div class="ad-scroll"><table class="ad-table ad-num"><thead><tr><th>日付</th>` +
+    dailyEvents.map((e) => `<th>${EVENT_LABEL[e]}</th>`).join('') + `</tr></thead><tbody>` +
+    [...days].reverse().map((d) => `<tr><td class="mono">${d}</td>${dailyEvents.map((e) => `<td>${num(cell(d, e))}</td>`).join('')}</tr>`).join('') +
+    `</tbody></table></div></section>` +
+
+    `<section class="ad-card"><h2>よく読まれた記事</h2>` +
+    (ranking.length
+      ? `<table class="ad-table"><thead><tr><th>No</th><th>記事</th><th class="r">閲覧</th><th>どこから</th></tr></thead><tbody>` +
+        ranking.map(([id, row]) => {
+          const a = s.articles[id];
+          const from = [...row.sources.entries()].sort((x, y) => y[1] - x[1])
+            .map(([src, n]) => `${esc(SOURCE_LABEL[src] ?? src)} ${num(n)}`).join('・');
+          return `<tr><td class="mono">${a ? String(a.no).padStart(3, '0') : '—'}</td><td class="ad-title">${esc(a?.title ?? id)}</td>` +
+            `<td class="r">${num(row.total)}</td><td class="ad-muted">${from}</td></tr>`;
+        }).join('') + `</tbody></table>`
+      : `<p class="ad-muted">この期間に読まれた記事はまだありません。</p>`) +
+    `</section>` +
+
+    `<div class="ad-two">` +
+    `<section class="ad-card"><h2>記事をどこから開いたか</h2><table class="ad-table ad-num"><tbody>` +
+    (viewSources.size
+      ? [...viewSources.entries()].sort((a, b) => b[1] - a[1]).map(([src, n]) =>
+        `<tr><td>${esc(SOURCE_LABEL[src] ?? src)}</td><td>${num(n)}</td><td class="ad-muted">${pct(n, t('article_view'))}</td></tr>`).join('')
+      : `<tr><td class="ad-muted">まだありません</td></tr>`) +
+    `</tbody></table></section>` +
+    `<section class="ad-card"><h2>PR のクリック（置き場所ごと）</h2><table class="ad-table ad-num"><tbody>` +
+    (pr.size
+      ? [...pr.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><td>${esc(PR_LABEL[k] ?? k)}</td><td>${num(n)}</td></tr>`).join('')
+      : `<tr><td class="ad-muted">まだありません</td></tr>`) +
+    `</tbody></table></section></div>` +
+
+    `<section class="ad-card"><h2>星座ごと</h2><p class="ad-muted">吐き出しは推定した「今夜の星座」、診断は結果の星座、カードは引いた星座です。</p>` +
+    `<div class="ad-scroll"><table class="ad-table ad-num"><thead><tr><th>星座</th><th>吐き出し</th><th>診断の結果</th><th>星座カード</th></tr></thead><tbody>` +
+    STARS.map((st) => `<tr><td>${starIcon(st.id)}${esc(st.name)}<span class="ad-muted">（${esc(st.view)}）</span></td>` +
+      `<td>${num(vent.get(st.id) ?? 0)}</td><td>${num(quiz.get(st.id) ?? 0)}</td><td>${num(card.get(st.id) ?? 0)}</td></tr>`).join('') +
+    `<tr><td class="ad-muted">大きく揺れている星座なし</td><td></td><td>${num(quiz.get('none') ?? 0)}</td><td></td></tr>` +
+    `</tbody></table></div></section>`;
+
+  root.querySelector('.ad-period')?.addEventListener('click', (e) => {
+    const d = Number((e.target as HTMLElement).closest<HTMLButtonElement>('[data-days]')?.dataset.days);
+    if ([7, 30, 90].includes(d)) {
+      statsDays = d;
+      void showStats();
+    }
+  });
+}
+
 /* ---------- 入口 ---------- */
 
 initThemeSwitches();
+byId('ad-stats').addEventListener('click', () => void showStats());
 byId('ad-announce').addEventListener('click', () => void showAnnouncements());
 
 byId('ad-articles').addEventListener('click', () => {
