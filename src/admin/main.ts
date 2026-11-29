@@ -5,6 +5,7 @@ import { STARS, getStar } from '../data/stars';
 import { isStarId, starIcon } from '../data/icons';
 import { NEW_DAYS, KIND_LABEL } from '../data/articles';
 import { byId, esc } from '../lib/dom';
+import { initThemeSwitches } from '../lib/theme';
 
 /*
  * 記事の管理画面（/admin.html）。管理者だけがログインして、記事を書く・公開する・予約する。
@@ -361,7 +362,7 @@ async function save(a: AdminArticle | null): Promise<void> {
     const st = stateOf(article);
     const where = st === 'draft' ? '下書きとして保存しました。'
       : st === 'scheduled' ? `${fmt.format(new Date(article.publishedAt ?? ''))} に公開されます。`
-      : 'サイトに出ています（反映まで最大1分）。';
+      : 'サイトに出ています（サイトを開き直すと反映されます）。';
     await showList(`「${article.title}」を保存しました。${where}`);
   } catch (err) {
     msg.innerHTML = message((err as Error).message, 'error');
@@ -472,7 +473,147 @@ async function showAccount(flash = ''): Promise<void> {
   });
 }
 
+/* ---------- お知らせの帯 ---------- */
+
+interface AdminAnnouncement {
+  id: string;
+  message: string;
+  tone: 'info' | 'warn';
+  link?: { label: string; url: string };
+  startsAt: string;
+  endsAt?: string;
+  updatedAt: string;
+}
+
+type AnnounceState = 'live' | 'scheduled' | 'ended';
+const ANNOUNCE_LABEL: Record<AnnounceState, string> = { live: '表示中', scheduled: '予定', ended: '終了' };
+
+function announceState(a: AdminAnnouncement, now = Date.now()): AnnounceState {
+  if (Date.parse(a.startsAt) > now) return 'scheduled';
+  if (a.endsAt && Date.parse(a.endsAt) <= now) return 'ended';
+  return 'live';
+}
+
+/** サイトと同じ見た目の帯（style.css の .announce） */
+function bannerPreview(message: string, tone: 'info' | 'warn', link?: { label: string; url: string }): string {
+  return `<div class="announce is-${tone}"><div class="wrap"><p><span class="mono">${tone === 'warn' ? '大切なお知らせ' : 'お知らせ'}</span>` +
+    `${esc(message || '（お知らせの文）')}${link?.label ? ` <a href="javascript:void 0">${esc(link.label)}</a>` : ''}</p>` +
+    `<span class="announce-close" aria-hidden="true">×</span></div></div>`;
+}
+
+async function showAnnouncements(flash = '', editing: AdminAnnouncement | null | undefined = undefined): Promise<void> {
+  if (dirty && !window.confirm('保存していない変更があります。移動しますか？')) return;
+  dirty = false;
+  root.innerHTML = '<p class="ad-muted">読み込んでいます…</p>';
+  const { announcements } = await api<{ announcements: AdminAnnouncement[] }>('GET', '/api/admin/announcements');
+  const now = Date.now();
+  const e = editing ?? null;
+  const isNewItem = e === null;
+
+  root.innerHTML =
+    (flash ? message(flash) : '') +
+    `<h1 class="ad-h1">お知らせの帯</h1>` +
+    `<p class="ad-muted">サイトのどのページでも、いちばん上に出ます。期間が終わると自動で消えます。読んだ人は「×」で閉じられます（サイトを開き直すとまた出ます）。</p>` +
+
+    `<form class="ad-card ad-form" id="an-form" novalidate>` +
+    `<h2>${isNewItem ? '新しいお知らせ' : 'お知らせを直す'}</h2>` +
+    field('お知らせの文', `<textarea id="an-message" rows="2" maxlength="200" required>${esc(e?.message ?? '')}</textarea>`, '200文字まで。短く、1文で（改行は空白になります）') +
+    `<div class="ad-cols">` +
+    field('種類', `<select id="an-tone"><option value="info"${e?.tone !== 'warn' ? ' selected' : ''}>ふつう</option>` +
+      `<option value="warn"${e?.tone === 'warn' ? ' selected' : ''}>注意（メンテナンス・障害など）</option></select>`) +
+    field('リンクの文言', `<input type="text" id="an-link-label" maxlength="30" value="${esc(e?.link?.label ?? '')}">`, '任意。例: 詳しく見る') +
+    field('リンク先', `<input type="text" id="an-link-url" maxlength="500" value="${esc(e?.link?.url ?? '')}" placeholder="#soudan または https://…">`,
+      'サイト内は #soudan のように、外部は https:// から') +
+    `</div><div class="ad-cols">` +
+    field('表示を始める日時', `<input type="datetime-local" id="an-starts" value="${toLocalInput(e?.startsAt)}">`) +
+    field('表示を終える日時', `<input type="datetime-local" id="an-ends" value="${e?.endsAt ? toLocalInput(e.endsAt) : ''}">`, '空なら終わりを決めない（自分で消すまで出る）') +
+    `</div>` +
+    `<div class="ad-field"><span>見え方</span><div class="an-preview" id="an-preview"></div></div>` +
+    `<div id="an-msg"></div>` +
+    `<div class="ad-actions"><span><button type="submit" class="btn">${isNewItem ? '追加する' : '保存する'}</button>` +
+    (isNewItem ? '' : ` <button type="button" class="ad-link" id="an-cancel">新しく書く</button>`) + `</span>` +
+    (isNewItem ? '' : `<button type="button" class="ad-link danger" id="an-delete">このお知らせを消す</button>`) +
+    `</div></form>` +
+
+    `<table class="ad-table"><thead><tr><th>状態</th><th>種類</th><th>お知らせ</th><th>期間</th></tr></thead><tbody>` +
+    (announcements.length ? announcements.map((a) => {
+      const st = announceState(a, now);
+      return `<tr data-an="${esc(a.id)}" tabindex="0"${e?.id === a.id ? ' class="ad-selected"' : ''}>` +
+        `<td><span class="ad-state ${st === 'live' ? 'new' : st === 'scheduled' ? 'scheduled' : 'draft'}">${ANNOUNCE_LABEL[st]}</span></td>` +
+        `<td>${a.tone === 'warn' ? '注意' : 'ふつう'}</td>` +
+        `<td class="ad-title">${esc(a.message)}${a.link ? ` <span class="ad-muted">→ ${esc(a.link.url)}</span>` : ''}</td>` +
+        `<td>${esc(fmt.format(new Date(a.startsAt)))} 〜 ${a.endsAt ? esc(fmt.format(new Date(a.endsAt))) : '終わりなし'}</td></tr>`;
+    }).join('') : `<tr><td colspan="4" class="ad-muted">まだお知らせはありません。</td></tr>`) +
+    `</tbody></table>`;
+
+  const form = byId<HTMLFormElement>('an-form');
+  const v = (id: string): string => byId<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id).value.trim();
+  const readAnnouncement = (): Record<string, unknown> => {
+    const label = v('an-link-label');
+    const url = v('an-link-url');
+    return {
+      message: v('an-message'),
+      tone: v('an-tone'),
+      link: label || url ? { label, url } : null,
+      startsAt: v('an-starts') ? new Date(v('an-starts')).toISOString() : new Date().toISOString(),
+      endsAt: v('an-ends') ? new Date(v('an-ends')).toISOString() : null,
+    };
+  };
+  const updatePreview = (): void => {
+    const a = readAnnouncement();
+    byId('an-preview').innerHTML = bannerPreview(String(a.message), a.tone === 'warn' ? 'warn' : 'info',
+      (a.link as { label: string; url: string } | null) ?? undefined);
+  };
+  updatePreview();
+  form.addEventListener('input', () => { dirty = true; updatePreview(); });
+  form.addEventListener('change', updatePreview);
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const payload = readAnnouncement();
+    void (async () => {
+      try {
+        if (e) await api('PUT', `/api/admin/announcements/${e.id}`, payload);
+        else await api('POST', '/api/admin/announcements', payload);
+        dirty = false;
+        await showAnnouncements(isNewItem ? 'お知らせを追加しました。サイトを開き直すと出ます。' : 'お知らせを保存しました。サイトを開き直すと反映されます。');
+      } catch (err) {
+        byId('an-msg').innerHTML = message((err as Error).message, 'error');
+      }
+    })();
+  });
+
+  if (e) {
+    byId('an-cancel').addEventListener('click', () => void showAnnouncements());
+    byId('an-delete').addEventListener('click', () => {
+      if (!window.confirm('このお知らせを消しますか？')) return;
+      void (async () => {
+        try {
+          await api('DELETE', `/api/admin/announcements/${e.id}`);
+          dirty = false;
+          await showAnnouncements('お知らせを消しました。');
+        } catch (err) {
+          byId('an-msg').innerHTML = message((err as Error).message, 'error');
+        }
+      })();
+    });
+  }
+
+  const open = (el: Element | null): void => {
+    const id = el?.closest<HTMLElement>('[data-an]')?.dataset.an;
+    const a = announcements.find((x) => x.id === id);
+    if (a) void showAnnouncements('', a);
+  };
+  root.querySelector('.ad-table tbody')?.addEventListener('click', (ev) => open(ev.target as Element));
+  root.querySelector('.ad-table tbody')?.addEventListener('keydown', (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter') open(ev.target as Element);
+  });
+}
+
 /* ---------- 入口 ---------- */
+
+initThemeSwitches();
+byId('ad-announce').addEventListener('click', () => void showAnnouncements());
 
 byId('ad-articles').addEventListener('click', () => {
   if (!dirty || window.confirm('保存していない変更があります。移動しますか？')) void showList();

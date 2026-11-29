@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <!-- 画面の色：選んだ色を描く前に当てる（ちらつき防止）。キーは src/lib/theme.ts の THEME_KEY -->
+  <script>try{var t=localStorage.getItem('fortunelab.theme.v1');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>FORTUNE LAB サイト設計</title>
   <meta name="description" content="悩みを吐き出して、12の星座で自分を知り、小さく動き出すための場所。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,8 +25,12 @@
       <a href="#article">記事</a>
       <a href="#blueprint">設計書</a>
     </nav>
+    <div data-theme-switch></div>
   </div>
 </div>
+
+<!-- お知らせの帯（管理画面で書く。src/features/announce.ts） -->
+<div id="announce" role="region" aria-label="お知らせ" hidden></div>
 
 <!-- ================= SITE ================= -->
 <section class="view" id="v-site">
@@ -433,6 +439,7 @@
 <footer class="site-foot"><div class="wrap">
   <nav class="links" id="foot-links" aria-label="運営者情報・ポリシー"></nav>
   <p>当サイトの占いは娯楽・自己理解のためのコンテンツです。医療・法律・お金の判断は専門家にご相談ください。</p>
+  <div class="foot-theme" data-theme-switch></div>
   <p class="copy">© FORTUNE LAB</p>
 </div></footer>
 

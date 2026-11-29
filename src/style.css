@@ -43,7 +43,29 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .view{padding-bottom:64px}
 
 /* ===== site chrome ===== */
+/* 画面の色の切り替え（src/lib/theme.ts） */
+.theme-switch{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px;font-size:12px}
+.theme-switch .theme-label{padding:0 6px 0 8px;color:var(--muted)}
+.theme-switch button{font:inherit;background:none;border:0;color:var(--muted);padding:3px 10px;border-radius:999px;cursor:pointer}
+.theme-switch button:hover{color:var(--ink)}
+.theme-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+/* 上の濃い帯の中では色を反転 */
+.switch .theme-switch{border-color:rgba(255,255,255,.25)}
+.switch .theme-switch .theme-label{display:none}
+.switch .theme-switch button{color:var(--bg);opacity:.75}
+.switch .theme-switch button:hover{opacity:1;color:var(--bg)}
+.switch .theme-switch button[aria-pressed="true"]{background:var(--bg);color:var(--ink);opacity:1}
+.foot-theme{margin:12px 0 4px}
 .pr-bar{background:var(--sunk);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+/* お知らせの帯（管理画面で書く） */
+.announce{background:var(--indigo-soft);color:var(--indigo);border-bottom:1px solid var(--line);font-size:14px}
+.announce.is-warn{background:var(--warn-soft);color:var(--warn)}
+.announce .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.announce p{margin:0;flex:1;line-height:1.6}
+.announce .mono{font-size:11px;letter-spacing:.08em;font-weight:700;margin-right:10px}
+.announce a{color:inherit;font-weight:700}
+.announce-close{background:none;border:0;color:inherit;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer;border-radius:4px}
+.announce-close:hover{background:rgba(0,0,0,.06)}
 .pr-bar .wrap{padding-block:4px}
 .site-head{background:var(--surface);border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-block:14px}

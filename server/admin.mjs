@@ -13,6 +13,10 @@
 //   GET    /api/admin/sessions             ログイン中の端末の一覧
 //   DELETE /api/admin/sessions/:id         その端末をログアウト
 //   DELETE /api/admin/sessions             すべての端末（この端末も）をログアウト
+//   GET    /api/admin/announcements        お知らせ（予定・終了を含む）
+//   POST   /api/admin/announcements        お知らせを追加
+//   PUT    /api/admin/announcements/:id    お知らせを更新
+//   DELETE /api/admin/announcements/:id    お知らせを削除
 //   GET    /api/admin/articles             下書き・予約を含むすべての記事
 //   PUT    /api/admin/articles/:star/:slug 記事の保存（追加・更新）
 //   DELETE /api/admin/articles/:star/:slug 記事の削除
@@ -20,6 +24,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { pool } from './db.mjs';
 import { deleteArticle, listAll, saveArticle } from './articles.mjs';
+import { createAnnouncement, deleteAnnouncement, listAllAnnouncements, updateAnnouncement } from './announcements.mjs';
 import { isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { hashPassword, verifyPassword } from './password.mjs';
 import { clientIp, rawClientIp, take } from './rateLimit.mjs';
@@ -166,6 +171,22 @@ export async function handleAdmin(req, res, path) {
     const { rowCount } = await pool.query('DELETE FROM admin_sessions WHERE id = $1', [s[1]]);
     if (s[1] === sessionId) setSessionCookie(res, '', 0);
     return rowCount ? send(res, 204) : send(res, 404, { error: 'not found' });
+  }
+
+  /* ----- お知らせ ----- */
+  if (path === '/api/admin/announcements') {
+    if (req.method === 'GET') return send(res, 200, { announcements: await listAllAnnouncements() });
+    if (req.method === 'POST') return send(res, 200, { announcement: await createAnnouncement(await readJson(req, 4096)) });
+  }
+  const an = path.match(/^\/api\/admin\/announcements\/([^/]+)$/);
+  if (an) {
+    if (req.method === 'PUT') {
+      const saved = await updateAnnouncement(an[1], await readJson(req, 4096));
+      return saved ? send(res, 200, { announcement: saved }) : send(res, 404, { error: 'not found' });
+    }
+    if (req.method === 'DELETE') {
+      return (await deleteAnnouncement(an[1])) ? send(res, 204) : send(res, 404, { error: 'not found' });
+    }
   }
 
   /* ----- 記事 ----- */

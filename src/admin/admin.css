@@ -65,3 +65,15 @@ body.admin{background:var(--bg);color:var(--ink);font-family:var(--f-body);margi
 .ad-sessions tbody tr{cursor:default}
 .btn.danger{border-color:var(--warn);color:var(--warn)}
 .ad-head .ad-link{font-size:14px}
+
+/* お知らせ */
+.an-preview{border:1px dashed var(--line);border-radius:8px;overflow:hidden}
+.an-preview .wrap{padding-inline:14px}
+.ad-table tr.ad-selected{background:var(--sunk)}
+
+/* 画面の色（濃いヘッダーの中） */
+.ad-head .theme-switch{border-color:rgba(255,255,255,.25)}
+.ad-head .theme-switch .theme-label{display:none}
+.ad-head .theme-switch button{color:var(--paper);opacity:.75}
+.ad-head .theme-switch button:hover{opacity:1;color:var(--paper)}
+.ad-head .theme-switch button[aria-pressed="true"]{background:var(--paper);color:var(--night);opacity:1}

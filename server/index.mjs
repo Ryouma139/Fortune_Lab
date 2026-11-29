@@ -11,6 +11,7 @@
 //   DELETE /api/seeds/:id       種を1件削除
 //   DELETE /api/seeds           種を全件削除
 //   GET    /api/articles        公開中の記事（記事は管理画面 /admin.html から書く。server/admin.mjs）
+//   GET    /api/announcements   今出しているお知らせの帯（管理画面から書く）
 //
 // 回数を超えたら 429、DB に届かなければ 503。ブラウザ側はどちらも送信待ちに残して後で送り直す。
 //
@@ -31,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { pool } from './db.mjs';
 import { handleAdmin } from './admin.mjs';
 import { listPublic } from './articles.mjs';
+import { listActive } from './announcements.mjs';
 import { HttpError, STAR_IDS, isJsonRequest, parseCookies, readJson, send, tooMany } from './http.mjs';
 import { clientIp, take } from './rateLimit.mjs';
 
@@ -265,11 +267,24 @@ async function handleApi(req, res, path) {
   }
 }
 
-/** 公開中の記事の一覧。誰が見ても同じなので、ブラウザと CDN に1分だけ置いてよい */
+/**
+ * 誰が見ても同じ一覧の置き方：ブラウザは毎回取り直し（管理画面で保存したらすぐ見える）、
+ * CDN（Cloudflare など）は1分だけ置いてよい（大量のアクセスを DB まで通さない）
+ */
+const SHARED_CACHE = 'public, max-age=0, s-maxage=60';
+
+/** 公開中の記事の一覧 */
 async function handleArticles(req, res) {
   const wait = take('articles', clientIp(req));
   if (wait) return tooMany(res, wait);
-  send(res, 200, { articles: await listPublic() }, { 'Cache-Control': 'public, max-age=60' });
+  send(res, 200, { articles: await listPublic() }, { 'Cache-Control': SHARED_CACHE });
+}
+
+/** 今出しているお知らせ */
+async function handleAnnouncements(req, res) {
+  const wait = take('articles', clientIp(req));
+  if (wait) return tooMany(res, wait);
+  send(res, 200, { announcements: await listActive() }, { 'Cache-Control': SHARED_CACHE });
 }
 
 const MIME = {
@@ -295,6 +310,7 @@ const server = createServer(async (req, res) => {
   try {
     if (path.startsWith('/api/admin/')) await handleAdmin(req, res, path);
     else if (path === '/api/articles' && req.method === 'GET') await handleArticles(req, res);
+    else if (path === '/api/announcements' && req.method === 'GET') await handleAnnouncements(req, res);
     else if (path.startsWith('/api/')) await handleApi(req, res, path);
     else if (req.method === 'GET') {
       let p;

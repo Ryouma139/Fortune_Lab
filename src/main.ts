@@ -15,10 +15,14 @@ import { initSelfPage, renderSelfArticles, renderSelfPage } from './features/sel
 import { initGrowthPage, renderGrowthArticles, renderGrowthPage } from './features/growthPage';
 import { renderFooterLinks, renderInfoPage } from './features/infoPage';
 import { initSync } from './features/sync';
+import { initAnnouncements } from './features/announce';
+import { initThemeSwitches } from './lib/theme';
 
 function start(): void {
   hydrateIcons();
   renderFooterLinks();
+  initThemeSwitches();
+  initAnnouncements();
 
   // index.html に直接書いた PR ボタンも、行き先を src/data/pr.ts にそろえる
   document.querySelectorAll<HTMLAnchorElement>('[data-pr-link]').forEach((a) => {

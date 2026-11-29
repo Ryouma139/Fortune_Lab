@@ -79,3 +79,19 @@ ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS user_agent text;            
 ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS ip text;                                      -- ログインした IP
 ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz NOT NULL DEFAULT now();
 CREATE UNIQUE INDEX IF NOT EXISTS admin_sessions_id ON admin_sessions (id);
+
+-- お知らせの帯。管理画面で書く。starts_at〜ends_at のあいだ、サイトのいちばん上に出る
+CREATE TABLE IF NOT EXISTS announcements (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  message     text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 200),
+  tone        text NOT NULL DEFAULT 'info' CHECK (tone IN ('info','warn')),  -- ふつう / 注意
+  link_label  text CHECK (char_length(link_label) <= 30),
+  link_url    text CHECK (link_url ~ '^(https://|#)'),                     -- サイト内（#…）か https のみ
+  starts_at   timestamptz NOT NULL DEFAULT now(),
+  ends_at     timestamptz,                                                 -- NULL = 終わりを決めない
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK (ends_at IS NULL OR ends_at > starts_at),
+  CHECK ((link_label IS NULL) = (link_url IS NULL))
+);
+CREATE INDEX IF NOT EXISTS announcements_period ON announcements (starts_at, ends_at);
