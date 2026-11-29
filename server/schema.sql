@@ -105,3 +105,14 @@ CREATE TABLE IF NOT EXISTS events_daily (
   count   integer NOT NULL DEFAULT 0,
   PRIMARY KEY (day, event, key, source)
 );
+
+-- 「見る」の月ごとの集計。終わった月は確定させ、種が消えても数は変わらない（server/together.mjs）
+CREATE TABLE IF NOT EXISTS together_monthly (
+  month       date NOT NULL,                 -- 月の1日（日本時間）
+  star        text NOT NULL,                 -- 星座 ID。'_all' はその月の合計
+  people      integer NOT NULL,              -- 種を残した人数（匿名 ID の数）
+  seeds       integer NOT NULL,              -- 種の数
+  tags        jsonb NOT NULL DEFAULT '{}',   -- 選ばれたキーワードの数 {"人間関係": 5}
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (month, star)
+);

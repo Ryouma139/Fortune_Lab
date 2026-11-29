@@ -13,7 +13,7 @@
 //   GET    /api/articles        公開中の記事（記事は管理画面 /admin.html から書く。server/admin.mjs）
 //   GET    /api/announcements   今出しているお知らせの帯（管理画面から書く）
 //   POST   /api/events          利用状況の集計に1回足す { event, key, source }（server/events.mjs）
-//   GET    /api/together        「見る」：今月、星座ごとに何人が悩みの種を残したか（server/together.mjs）
+//   GET    /api/together?month=YYYY-MM 「見る」：その月、星座ごとに何人が悩みの種を残したか（server/together.mjs）
 //
 // 回数を超えたら 429、DB に届かなければ 503。ブラウザ側はどちらも送信待ちに残して後で送り直す。
 //
@@ -308,7 +308,8 @@ async function handleEvent(req, res) {
 async function handleTogether(req, res) {
   const wait = take('articles', clientIp(req));
   if (wait) return tooMany(res, wait);
-  send(res, 200, await together(), { 'Cache-Control': SHARED_CACHE });
+  const month = new URL(req.url ?? '', 'http://x').searchParams.get('month') ?? undefined;
+  send(res, 200, await together(month), { 'Cache-Control': SHARED_CACHE });
 }
 
 const MIME = {

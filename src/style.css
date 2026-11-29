@@ -720,3 +720,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media (max-width:640px){
   .tg-row{grid-template-columns:1fr 56px;grid-template-areas:"name n" "bar bar" "meta meta"}
 }
+.tg-months{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.tg-months button{font:inherit;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer}
+.tg-months button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}

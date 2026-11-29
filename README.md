@@ -84,7 +84,7 @@ npm run typecheck  # 型チェックのみ
 | `#article` | 記事一覧（星座で絞り込み） | DB の `articles`（管理画面 `/admin.html` で書く） |
 | `#article/<星座>/<slug>` | 記事 | DB の `articles` |
 | `#self` | 知る（診断・思考のクセ・星図・知る記事） | `src/features/selfPage.ts` |
-| `#together` | 見る（今月、みんなが残した悩みの種を星座ごとに。人数・キーワードの数だけで中身は出さない） | `src/features/together.ts`・`GET /api/together` |
+| `#together` | 見る（月ごとに、みんなが残した悩みの種を星座ごとに。今月は途中経過、終わった月は確定した数（`together_monthly`）。人数・キーワードの数だけで中身は出さない） | `src/features/together.ts`・`GET /api/together` |
 | `#growth` | 変わる（実験の記録・実験ライブラリ・1週間の実験・変わる記事） | `src/features/growthPage.ts` |
 | `#seeds` | 種の記録（過去の吐き出しの記録） | 端末の localStorage |
 | `#blueprint` | 設計書 | `index.html` |
