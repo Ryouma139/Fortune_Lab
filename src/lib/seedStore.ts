@@ -1,8 +1,10 @@
 import type { Seed } from '../types';
 import { isStarId } from '../data/icons';
+import { enqueue } from './remote';
 
 /**
- * 種（吐き出しの記録）の保存先。localStorage のみで、外部には送らない。
+ * 種（吐き出しの記録）の保存先。
+ * 画面は localStorage を読み書きし、変更はサーバーの DB にも送る（src/lib/remote.ts）。
  * プライベートウィンドウ等で使えない場合も画面が壊れないよう、すべて try/catch で包む。
  */
 const KEY = 'fortunelab.seeds.v1';
@@ -45,12 +47,28 @@ export function newSeedId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** サーバーから取り込んだ記録で端末側を置き換える（送信はしない） */
+export function replaceLocalSeeds(seeds: Seed[]): boolean {
+  return saveSeeds([...seeds].sort((a, b) => b.at.localeCompare(a.at)));
+}
+
 export function addSeed(seed: Seed): boolean {
-  return saveSeeds([seed, ...loadSeeds()]);
+  const ok = saveSeeds([seed, ...loadSeeds()]);
+  if (ok) enqueue({ t: 'seed', seed });
+  return ok;
 }
 
 export function updateSeed(id: string, fn: (s: Seed) => Seed): boolean {
-  return saveSeeds(loadSeeds().map((s) => (s.id === id ? fn(s) : s)));
+  const seeds = loadSeeds();
+  const i = seeds.findIndex((s) => s.id === id);
+  const current = seeds[i];
+  if (!current) return true;
+  const changed = fn(current);
+  if (changed === current) return true; // 変化なし（既読の二重記録など）は送らない
+  seeds[i] = changed;
+  const ok = saveSeeds(seeds);
+  if (ok) enqueue({ t: 'seed', seed: changed });
+  return ok;
 }
 
 export function markRead(seedId: string, articleId: string): void {
@@ -58,14 +76,17 @@ export function markRead(seedId: string, articleId: string): void {
 }
 
 export function removeSeed(id: string): boolean {
-  return saveSeeds(loadSeeds().filter((s) => s.id !== id));
+  const ok = saveSeeds(loadSeeds().filter((s) => s.id !== id));
+  if (ok) enqueue({ t: 'delSeed', id });
+  return ok;
 }
 
 export function clearSeeds(): boolean {
   try {
     localStorage.removeItem(KEY);
-    return true;
   } catch {
     return false;
   }
+  enqueue({ t: 'clearSeeds' });
+  return true;
 }

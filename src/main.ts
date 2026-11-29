@@ -12,6 +12,7 @@ import { initArticleView, renderArticleView } from './features/articlePage';
 import { initSelfPage, renderSelfPage } from './features/selfPage';
 import { initGrowthPage, renderGrowthPage } from './features/growthPage';
 import { renderFooterLinks, renderInfoPage } from './features/infoPage';
+import { initSync } from './features/sync';
 
 hydrateIcons();
 renderFooterLinks();
@@ -48,3 +49,6 @@ initRouter({
   onGrowth: renderGrowthPage,
   onInfo: renderInfoPage,
 });
+
+// 端末の記録をサーバーの DB とそろえる。サーバーから取り込んだものがあれば今のページを描き直す
+initSync(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
