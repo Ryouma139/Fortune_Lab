@@ -20,11 +20,16 @@ const DEFAULT_CTA = {
   points: ['匿名・自宅から相談できる', '初回は特典つきで試しやすい'],
 };
 
+/** 設計メモは開発中（npm run dev）だけ出す。公開用のビルドでは中身ごと消える */
+const SHOW_NOTES = import.meta.env.DEV;
+
 let notesOn = true;
 let listFilter: StarId | null = null;
 
 const note = (key: keyof typeof NOTES, extra = ''): string =>
-  `<div class="note"><b>${key.toUpperCase()}</b>${esc(NOTES[key])}${extra}</div>`;
+  SHOW_NOTES ? `<div class="note"><b>${key.toUpperCase()}</b>${esc(NOTES[key])}${extra}</div>` : '';
+const notesToggle = (): string =>
+  SHOW_NOTES ? `<label class="toggle-notes"><input type="checkbox" id="anotes"${notesOn ? ' checked' : ''}> 設計メモを表示</label>` : '';
 
 const fullTitle = (a: Article): string => `【${getStar(a.star).name}の星座】${a.title}`;
 
@@ -73,7 +78,7 @@ function renderBody(a: Article, body: ArticleBody): string {
   const h2 = (t: string): string => `<h2>${++n}. ${esc(t)}</h2>`;
 
   return `<article class="art" id="art">` +
-    `<div class="art-top">${crumb(s)}<label class="toggle-notes"><input type="checkbox" id="anotes"${notesOn ? ' checked' : ''}> 設計メモを表示</label></div>` +
+    `<div class="art-top">${crumb(s)}${notesToggle()}</div>` +
     `<h1>${esc(fullTitle(a))}</h1>` +
     `<div class="byline">${chips(a, s)}<span class="chip brass">吐き出し欄つき</span><span>LAB NOTE ${articleNo(a)}</span>${a.updated ? `<span>${formatDate(a.updated)} 更新</span>` : ''}</div>` +
     note('title', kw) +
@@ -164,8 +169,8 @@ function renderList(): string {
 
   return `<div class="al-head"><p class="mono eyebrow">LAB NOTE</p><h1>記事一覧</h1>` +
     `<p class="muted">12の星座ごとに記事をまとめています。公開 ${published} 本 ／ 準備中 ${ARTICLES.length - published} 本${fresh ? ` ／ <span class="new-text">新着 ${fresh} 本</span>` : ''}</p>` +
-    `<label class="toggle-notes"><input type="checkbox" id="anotes"${notesOn ? ' checked' : ''}> 設計メモを表示</label></div>` +
-    `<div class="note"><b>HOW TO ADD</b>記事は管理画面（/admin.html）で書く。公開すると、この一覧・星座ページ・吐き出しの関連記事・トップの新着に載り、公開から${NEW_DAYS}日は NEW の印が付く。公開日時を未来にすると予約公開。URL は #article/&lt;星座&gt;/&lt;slug&gt;。本文を書くまでは「準備中」。</div>` +
+    `${notesToggle()}</div>` +
+    (SHOW_NOTES ? `<div class="note"><b>HOW TO ADD</b>記事は管理画面（/admin.html）で書く。公開すると、この一覧・星座ページ・吐き出しの関連記事・トップの新着に載り、公開から${NEW_DAYS}日は NEW の印が付く。公開日時を未来にすると予約公開。URL は #article/&lt;星座&gt;/&lt;slug&gt;。本文を書くまでは「準備中」。</div>` : '') +
     filters + groups;
 }
 

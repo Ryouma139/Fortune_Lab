@@ -205,7 +205,7 @@ function showEditor(a: AdminArticle | null): void {
     field('タイトル', `<input type="text" id="f-title" maxlength="120" required value="${val(a?.title)}">`, '【〇の星座】は自動で付くので書かない') +
     field('タグ', `<input type="text" id="f-tags" value="${val(a?.tags.join('、'))}">`, '「、」区切り。表示用のチップ') +
     field('照合キーワード', `<input type="text" id="f-keywords" value="${val(a?.keywords.join('、'))}">`, '「、」区切り。吐き出しの文章にこの語があると関連記事に出る') +
-    field('狙う検索キーワード', `<input type="text" id="f-target" value="${val(a?.targetKeywords?.join('、'))}">`, '「、」区切り。設計メモに表示') +
+    field('狙う検索キーワード', `<input type="text" id="f-target" value="${val(a?.targetKeywords?.join('、'))}">`, '「、」区切り。自分用のメモで、サイトには出ません') +
     `</fieldset>` +
 
     `<fieldset><legend>公開</legend>` +

@@ -34,7 +34,9 @@ const NOTES = {
 } as const;
 
 const pillarHref = (id: StarId): string => `#pillar/${id}`;
-const note = (key: keyof typeof NOTES): string => `<div class="note"><b>${key.toUpperCase()}</b>${esc(NOTES[key])}</div>`;
+/** 設計メモは開発中（npm run dev）だけ出す。公開用のビルドでは中身ごと消える */
+const SHOW_NOTES = import.meta.env.DEV;
+const note = (key: keyof typeof NOTES): string => SHOW_NOTES ? `<div class="note"><b>${key.toUpperCase()}</b>${esc(NOTES[key])}</div>` : '';
 
 let notesOn = true;
 /** 表示中の詳細版（ワークの操作で参照する） */
@@ -111,6 +113,7 @@ function hero(s: Star, headline: string, sub: string): string {
 }
 
 function notesBar(): string {
+  if (!SHOW_NOTES) return '';
   return `<div class="notes-bar"><label class="toggle-notes"><input type="checkbox" id="snotes"${notesOn ? ' checked' : ''}> 設計メモを表示</label></div>`;
 }
 

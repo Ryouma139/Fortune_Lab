@@ -34,6 +34,9 @@ function start(): void {
     a.href = PR_LINK.url;
     a.textContent = PR_LINK.label;
   });
+  document.querySelectorAll<HTMLElement>('[data-pr-note]').forEach((p) => {
+    p.textContent = PR_LINK.note;
+  });
 
   // トップ
   initVentNote();

@@ -32,6 +32,7 @@ export function renderPosts(): void {
 
 /** 設計書の12星座表 */
 export function renderBlueprintTable(): void {
+  if (!document.getElementById('bp-stars')) return; // 設計書は開発中だけ
   byId('bp-stars').innerHTML = STARS.map(
     (s) =>
       `<tr><td class="num">${s.month}月</td><td><b>${starIcon(s.id)}${esc(s.name)}</b></td>` +

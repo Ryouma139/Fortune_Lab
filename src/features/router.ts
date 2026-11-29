@@ -1,7 +1,6 @@
 import type { Route, StarId, TabKey } from '../types';
 import { isStarId } from '../data/icons';
 import { getInfoPage } from '../data/pages';
-import { byId } from '../lib/dom';
 
 const SECTIONS: Record<Route['view'], string> = {
   site: 'v-site',
@@ -27,8 +26,10 @@ export function parseHash(hash: string): Route {
     case 'growth':
     case 'together':
     case 'seeds':
-    case 'blueprint':
       return { view: head };
+    case 'blueprint':
+      // 設計書は開発中だけ（公開用のビルドには無い）
+      return document.getElementById('v-blueprint') ? { view: head } : { view: 'site' };
     case 'article':
       return sub ? { view: 'article', id: slug ? `${sub}/${slug}` : sub } : { view: 'article' };
     case 'pillar':
@@ -83,10 +84,11 @@ export function initRouter({ onStar, onSeeds, onArticle, onSelf, onGrowth, onTog
     if (route.view === 'together') onTogether();
     if (route.view === 'info') onInfo(route.id);
     (Object.keys(SECTIONS) as Route['view'][]).forEach((k) => {
-      byId(SECTIONS[k]).hidden = k !== route.view;
+      const el = document.getElementById(SECTIONS[k]); // 開発中だけのページは、公開用には無い
+      if (el) el.hidden = k !== route.view;
     });
     const tab = tabOf(route);
-    document.querySelectorAll<HTMLAnchorElement>('.switch a').forEach((a) => {
+    document.querySelectorAll<HTMLAnchorElement>('.gnav a:not(.cta-nav), .switch a').forEach((a) => {
       if (tab && a.getAttribute('href') === `#${tab}`) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });

@@ -42,7 +42,8 @@ export function bindJumpLinks(attr: string): void {
 
 /** チェックボックスで `.show-notes` を切り替える */
 export function bindNotesToggle(checkboxId: string, targetId: string): void {
-  const cb = byId<HTMLInputElement>(checkboxId);
+  const cb = document.getElementById(checkboxId) as HTMLInputElement | null;
+  if (!cb) return; // 設計メモは開発中だけ（公開用のビルドには無い）
   const target = byId(targetId);
   const sync = (): void => { target.classList.toggle('show-notes', cb.checked); };
   cb.addEventListener('change', sync);

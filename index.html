@@ -14,9 +14,10 @@
 </head>
 <body>
 
+<!-- dev-only -->
 <div class="switch">
   <div class="wrap">
-    <span class="mono label">FORTUNE LAB / 設計プロトタイプ v2</span>
+    <span class="mono label">FORTUNE LAB / 設計プロトタイプ v2（開発中だけ表示）</span>
     <nav aria-label="表示切替">
       <a href="#site">サイト（トップ）</a>
       <a href="#pillar">星座ページ一覧</a>
@@ -26,29 +27,33 @@
       <a href="#article">記事</a>
       <a href="#blueprint">設計書</a>
     </nav>
-    <div data-theme-switch></div>
   </div>
 </div>
+<!-- /dev-only -->
 
 <!-- お知らせの帯（管理画面で書く。src/features/announce.ts） -->
 <div id="announce" role="region" aria-label="お知らせ" hidden></div>
 
+<!-- 全ページ共通のヘッダー -->
+<header class="site-head">
+  <div class="wrap">
+    <a class="logo" href="#site">FORTUNE LAB<small>DISCOVER YOURSELF. SHAPE YOUR FUTURE.</small></a>
+    <nav class="gnav" aria-label="サイトメニュー">
+      <a href="#site"><b>吐き出す</b><span>RELEASE</span></a>
+      <a href="#pillar"><b>12の星座</b><span>12 STARS</span></a>
+      <a href="#self"><b>知る</b><span>SELF</span></a>
+      <a href="#growth"><b>変わる</b><span>GROWTH</span></a>
+      <a href="#together"><b>見る</b><span>TOGETHER</span></a>
+      <a href="#article"><b>記事</b><span>LAB NOTE</span></a>
+      <a class="cta-nav" href="#site">話して整理する</a>
+    </nav>
+    <div class="head-theme" data-theme-switch></div>
+  </div>
+</header>
+
 <!-- ================= SITE ================= -->
 <section class="view" id="v-site">
   <div class="pr-bar"><div class="wrap">本サイトはアフィリエイト広告を利用しています。占いは自己理解のきっかけとしてお楽しみください。</div></div>
-  <header class="site-head">
-    <div class="wrap">
-      <a class="logo" href="#site">FORTUNE LAB<small>DISCOVER YOURSELF. SHAPE YOUR FUTURE.</small></a>
-      <nav class="gnav" aria-label="サイトメニュー">
-        <a href="#site"><b>吐き出す</b><span>RELEASE</span></a>
-        <a href="#pillar"><b>12の星座</b><span>12 STARS</span></a>
-        <a href="#self"><b>知る</b><span>SELF</span></a>
-        <a href="#growth"><b>変わる</b><span>GROWTH</span></a>
-        <a href="#together"><b>見る</b><span>TOGETHER</span></a>
-        <a class="cta-nav" href="#site">話して整理する</a>
-      </nav>
-    </div>
-  </header>
 
   <div class="hero">
     <div class="wrap hero-grid">
@@ -128,17 +133,11 @@
       <a class="btn" href="#self">無料で診断する</a>
     </div>
     <div class="box">
-      <p class="mono eyebrow">PR｜比較</p>
-      <h3>誰かに聞いてほしい夜に。電話占いの選び方</h3>
-      <table class="rank">
-        <thead><tr><th>サービス</th><th>向いている人</th><th>初回</th></tr></thead>
-        <tbody>
-          <tr><td>サービスA</td><td>人間関係をじっくり話したい</td><td>特典あり</td></tr>
-          <tr><td>サービスB</td><td>恋愛・家族の相談</td><td>特典あり</td></tr>
-          <tr><td>サービスC</td><td>文字で気軽に吐き出したい</td><td>無料枠</td></tr>
-        </tbody>
-      </table>
+      <p class="mono eyebrow">PR</p>
+      <h3>誰かに聞いてほしい夜に</h3>
+      <p>書いても整理しきれないときは、話して整理する方法もあります。電話で占い師に、匿名で話を聞いてもらえるサービスがあります。</p>
       <a class="btn brass" href="https://coconala.com/categories/3?service_kind=1" target="_blank" rel="sponsored noopener noreferrer" data-pr-link data-pr="top">ココナラで電話占いを探す</a>
+      <p class="fine muted" data-pr-note>外部サイト（ココナラ）に移動します。料金は占い師ごとに異なるので、各ページでご確認ください。</p>
     </div>
   </div></div>
 
@@ -263,8 +262,10 @@
     </div>
   </div>
   <div class="wrap">
+    <!-- dev-only -->
     <div class="notes-bar"><label class="toggle-notes"><input type="checkbox" id="inotes" checked> 設計メモを表示</label></div>
     <div class="note"><b>INDEX</b>/stars/ の一覧ページ。12のピラーページへの入口で、内部リンクのハブになる。季節ごとにまとめ、生まれ月の星座を強調表示。詳細版が公開済みのページにはバッジを付ける。</div>
+    <!-- /dev-only -->
     <div id="star-index"></div>
   </div>
 </section>
@@ -281,6 +282,7 @@
   <div class="wrap" id="article-root"></div>
 </section>
 
+<!-- dev-only -->
 <!-- ================= BLUEPRINT ================= -->
 <section class="view" id="v-blueprint" hidden>
   <div class="wrap">
@@ -446,6 +448,7 @@
     </div>
   </div>
 </section>
+<!-- /dev-only -->
 
 <!-- ================= INFO: 運営者情報・ポリシー（#about など。中身は src/pages/） ================= -->
 <section class="view" id="v-info" hidden>

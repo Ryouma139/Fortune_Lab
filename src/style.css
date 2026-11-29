@@ -723,3 +723,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tg-months{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
 .tg-months button{font:inherit;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer}
 .tg-months button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+
+/* 全ページ共通のヘッダー：今いるページの印と、画面の色の切り替え */
+.gnav a[aria-current="page"] b{color:var(--brass)}
+.gnav a[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--brass)}
+.head-theme .theme-label{display:none}
+.head-theme{margin-left:4px}
