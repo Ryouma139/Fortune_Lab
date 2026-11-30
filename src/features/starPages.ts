@@ -158,7 +158,7 @@ function faqBlock(extra: readonly { q: string; a: string }[]): string {
   ];
   return `<dl class="faq">${items.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('')}</dl>` +
     `<div class="safety-box">つらさが強いとき、眠れない日が続くときは、ひとりで抱えずに専門の相談窓口も頼ってください。<a href="https://www.mhlw.go.jp/mamorouyokokoro/" target="_blank" rel="noopener">厚生労働省「まもろうよ こころ」</a>で、電話やSNSで相談できる窓口を探せます。</div>` +
-    `<div class="author"><div class="avatar">LAB</div><div><b>FORTUNE LAB 編集部</b><br><span class="muted">（執筆者・監修者の実際の経歴をここに記載）</span></div></div>`;
+    `<div class="author"><div class="avatar">LAB</div><div><b>FORTUNE LAB 編集部</b><br><span class="muted">悩みを否定しないことを編集方針にしています。</span></div></div>`;
 }
 
 /** 前後の月の星座 */

@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { cloudflare } from '@cloudflare/vite-plugin';
 
 /**
  * index.html の <!-- dev-only --> 〜 <!-- /dev-only --> を、公開用のビルドから取り除く。
@@ -12,21 +13,30 @@ function stripDevOnly(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [stripDevOnly()],
-  // 開発中は /api を API サーバー（npm run dev:api、server/index.mjs）へ中継する
-  server: {
-    proxy: {
-      '/api': 'http://localhost:8787',
-    },
-  },
-  // サイト（index.html）と記事の管理画面（admin.html）の2ページ
-  build: {
-    rollupOptions: {
-      input: {
-        main: 'index.html',
-        admin: 'admin.html',
+export default defineConfig(({ mode }) => {
+  // 手元の開発（npm run dev）で、Worker から Neon につなぐ先（Hyperdrive の代わり）。
+  // .env の DATABASE_URL から、Neon の接続プールを通さないアドレス（-pooler なし）を作る（Hyperdrive が接続をまとめるため）
+  const env = loadEnv(mode, process.cwd(), '');
+  const local = env.LOCAL_DATABASE_URL || (env.DATABASE_URL ?? '').replace('-pooler.', '.');
+  if (local && !process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE) {
+    process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = local;
+  }
+
+  return {
+    // cloudflare()：API（server/worker.mjs）を Cloudflare と同じ仕組み（workerd）で動かす。設定は wrangler.jsonc
+    plugins: [stripDevOnly(), cloudflare()],
+    // 画面側：サイト（index.html）と記事の管理画面（admin.html）の2ページ（Worker 側のビルドには当てない）
+    environments: {
+      client: {
+        build: {
+          rollupOptions: {
+            input: {
+              main: 'index.html',
+              admin: 'admin.html',
+            },
+          },
+        },
       },
     },
-  },
+  };
 });

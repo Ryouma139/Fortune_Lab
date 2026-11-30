@@ -381,7 +381,7 @@ interface AdminSession {
   current: boolean;
 }
 
-const PASSWORD_MIN = 12;
+const PASSWORD_MIN = 20; // server/admin.mjs と同じ
 
 /** User-Agent → 「Edge（Windows）」のような短い名前 */
 function deviceName(ua: string | null): string {

@@ -116,3 +116,12 @@ CREATE TABLE IF NOT EXISTS together_monthly (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (month, star)
 );
+
+-- 回数制限のうち、期間の長いもの（ログイン・新しい匿名 ID など）を数える。
+-- Cloudflare では拠点ごとに別々に動くので、全体で数えるために DB を使う（server/rateLimit.mjs）
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key           text NOT NULL,          -- '<種類>:<IP>'
+  window_start  timestamptz NOT NULL,   -- 数え始めた時刻（期間ごとに区切る）
+  count         integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (key, window_start)
+);

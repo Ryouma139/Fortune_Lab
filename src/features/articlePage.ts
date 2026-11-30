@@ -72,7 +72,7 @@ function renderBody(a: Article, body: ArticleBody): string {
   const kw = a.targetKeywords?.length ? ` 狙いKW：${a.targetKeywords.map((k) => `「${esc(k)}」`).join('')}` : '';
 
   const sections: string[] = ['まず吐き出す'];
-  if (body.voices?.length) sections.push('みんなの「わかる」');
+  if (SHOW_NOTES && body.voices?.length) sections.push('みんなの「わかる」');
   sections.push(`${s.name}の星座からのメッセージ`, '今日の実験', '次に読む', 'よくある質問');
   let n = 0;
   const h2 = (t: string): string => `<h2>${++n}. ${esc(t)}</h2>`;
@@ -91,7 +91,7 @@ function renderBody(a: Article, body: ArticleBody): string {
     `<textarea id="avent" placeholder="${esc(body.ventPlaceholder ?? '')}"></textarea><p class="fine">送信も保存もされません。</p></div>` +
     note('vent') +
 
-    (body.voices?.length
+    (SHOW_NOTES && body.voices?.length
       ? h2('みんなの「わかる」') +
         `<p>同じ${esc(s.name)}の星座の悩みを、読者の声から紹介します（編集部で要約しています）。</p>` +
         `<div class="voices">${body.voices.map((v) => `<div class="voice">${esc(v.text)}<span>わかる ${v.count}</span></div>`).join('')}</div>` +
@@ -120,7 +120,7 @@ function renderBody(a: Article, body: ArticleBody): string {
     h2('よくある質問') +
     `<dl class="faq">${faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('')}</dl>` +
 
-    `<div class="author"><div class="avatar">LAB</div><div><b>FORTUNE LAB 編集部</b><br><span class="muted">占いの執筆者と、キャリアコンサルタント資格をもつ編集者が担当。悩みを否定しないことを編集方針にしています。</span></div></div>` +
+    `<div class="author"><div class="avatar">LAB</div><div><b>FORTUNE LAB 編集部</b><br><span class="muted">悩みを否定しないことを編集方針にしています。</span></div></div>` +
     `</article>`;
 }
 

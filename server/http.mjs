@@ -27,6 +27,15 @@ export const tooMany = (res, wait) => send(res, 429, { error: 'too many requests
 
 export function readJson(req, limit) {
   if (Number(req.headers['content-length'] ?? 0) > limit) return Promise.reject(new HttpError(413, 'too large'));
+  // Cloudflare Workers の入口（server/worker.mjs）は、本文を文字列で渡してくる
+  if (typeof req.bodyText === 'string') {
+    if (new TextEncoder().encode(req.bodyText).length > limit) return Promise.reject(new HttpError(413, 'too large'));
+    try {
+      return Promise.resolve(JSON.parse(req.bodyText || 'null'));
+    } catch {
+      return Promise.reject(new HttpError(400, 'bad json'));
+    }
+  }
   return new Promise((ok, ng) => {
     let size = 0;
     const chunks = [];

@@ -1,0 +1,27 @@
+// Cloudflare Workers の設定（npm run deploy で公開、npm run dev で手元で同じ動きを試せる）
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fortune-lab",
+  "main": "server/worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // 画面のファイルは Cloudflare が直接配る。/api/* だけ Worker（server/worker.mjs）が受ける
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Neon への接続（Hyperdrive）。id は `npx wrangler hyperdrive create` で作ったもの。
+  // 手元の開発では、環境変数 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE の接続先を使う（vite.config.ts が .env から用意する）
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "ad6af670b8464100a7ac80acba5a1b6a" }
+  ],
+
+  "vars": {
+    "NODE_ENV": "production",   // Cookie を HTTPS のときだけ送る（Secure）
+    "TRUST_PROXY": "cloudflare" // 回数制限に使う IP は CF-Connecting-IP から読む
+  },
+
+  "observability": { "enabled": true }
+}

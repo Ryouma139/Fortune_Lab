@@ -36,7 +36,7 @@ const SESSION_DAYS = 7;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const ENV_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH ?? '';
 const ARTICLE_BODY_LIMIT = 64 * 1024;
-export const PASSWORD_MIN = 12;
+export const PASSWORD_MIN = 20; // 照合を軽くしている分、長さで強さを補う（server/password.mjs）
 const PASSWORD_MAX = 200;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -92,7 +92,7 @@ export async function handleAdmin(req, res, path) {
   const ip = clientIp(req);
 
   if (req.method === 'POST' && path === '/api/admin/login') {
-    const wait = take('login', ip); // パスワードの総当たり対策
+    const wait = await take('login', ip); // パスワードの総当たり対策
     if (wait) return tooMany(res, wait);
     const stored = await currentPasswordHash();
     if (!stored) return send(res, 404, { error: 'admin disabled' });
@@ -111,7 +111,7 @@ export async function handleAdmin(req, res, path) {
     return send(res, 204);
   }
 
-  const wait = take('admin', ip);
+  const wait = await take('admin', ip);
   if (wait) return tooMany(res, wait);
 
   if (req.method === 'POST' && path === '/api/admin/logout') {
@@ -132,7 +132,7 @@ export async function handleAdmin(req, res, path) {
 
   /* ----- パスワードの変更 ----- */
   if (req.method === 'PUT' && path === '/api/admin/password') {
-    const w = take('password', ip); // 今のパスワードの総当たりも防ぐ
+    const w = await take('password', ip); // 今のパスワードの総当たりも防ぐ
     if (w) return tooMany(res, w);
     const body = await readJson(req, 2048);
     const current = typeof body?.current === 'string' ? body.current : '';

@@ -65,9 +65,12 @@ Vite + TypeScript（strict）。フレームワークは使わず、1つの HTML
 
 ```bash
 npm install
-npm run dev        # 開発サーバー（http://localhost:5173/）
-npm run build      # 型チェック → dist/ にビルド
-npm run typecheck  # 型チェックのみ
+npm run dev           # 開発サーバー（http://localhost:5173/）。画面と API（Cloudflare Workers と同じ仕組み）が両方動く
+npm run build         # 型チェック → 公開用ビルド（dist/client が画面、dist/fortune_lab が API）
+npm run preview       # 公開用ビルドを手元で試す
+npm run deploy        # Cloudflare に公開（最初に npx wrangler login が必要）
+npm run db:migrate    # server/schema.sql を Neon に流す（テーブルを足したとき）
+npm run admin:password  # 管理者のパスワードを作り直す（24文字のランダムな文字列を表示）
 ```
 
 ---
@@ -217,8 +220,8 @@ interface Seed {
 
 記事は DB（Neon の `articles` テーブル）に保存し、管理画面で書きます。
 
-1. 管理者のパスワードを作る（最初の1回だけ）：`npm run admin:password`。表示されたパスワードを控える（DB に保存されるので、サーバーの起動し直しは要らない）
-2. `http://localhost:5173/admin.html`（本番は `/admin.html`）を開いてログインする
+1. 管理者のパスワードを作る（最初の1回だけ）：`npm run admin:password`。表示されたパスワード（24文字）を控える。Cloudflare の無料プランで照合が間に合うよう軽い設定にしているため、パスワードは20文字以上にする
+2. `http://localhost:5173/admin`（本番は `https://<公開先>/admin`）を開いてログインする
 3. 「新しい記事を書く」→ 星座・スラッグ（URL）・タイトル・本文などを入れて保存する
 
 **数字**（管理画面の右上）：直近7日・30日・90日の、記事の閲覧（記事ごと・どこから開いたか）、吐き出し（推定した星座・辞書の語が見つからなかった割合）、診断の完了、PR のクリック（置き場所ごと）、星座カードの回数を見られます。誰が何をしたかは記録せず、日ごとの回数だけを数えています（`events_daily`。送る側は `src/lib/track.ts`、受ける側は `server/events.mjs`）。
@@ -323,3 +326,12 @@ interface Seed {
 | Phase 1（0〜6か月） | 占いASP（電話・チャット） | 吐き出し欄の利用率／比較記事へのクリック率／成果件数 |
 | Phase 2（6〜12か月） | 12の星座ワークブック（PDF）・書籍アフィリ | 診断完了数／LINE登録率／購入率 |
 | Phase 3（12か月〜） | オンライン吐き出し会・月額会員 | 継続率／解約率／LTV |
+
+---
+
+## 公開（Cloudflare Workers）
+
+- 画面のファイルは Cloudflare が直接配り、`/api/*` だけを Worker（`server/worker.mjs`）が受けます。設定は `wrangler.jsonc`。
+- DB は Neon。Worker からは Hyperdrive 経由でつなぎます（`wrangler.jsonc` の `hyperdrive`）。手元の `npm run dev` では、`.env` の `DATABASE_URL` から Neon の接続プールを通さないアドレスを作ってつなぎます（`vite.config.ts`）。
+- 回数制限：1分単位のものは Worker のメモリ、ログインなど長い期間のものは DB の `rate_limits` で数えます（`server/rateLimit.mjs`）。
+- 中身の処理は `server/app.mjs`。Node で動かしたいとき（`npm start`）の入口は `server/index.mjs` です。
