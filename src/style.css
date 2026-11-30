@@ -70,7 +70,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pr-bar .wrap{padding-block:4px}
 .site-head{background:var(--surface);border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-block:14px}
-.logo{font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:.12em;color:var(--ink);text-decoration:none}
+.logo{font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:.12em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo-mark{width:40px;height:40px;flex:none;border-radius:50%}
 .logo small{display:block;font-family:var(--f-mono);font-size:9px;letter-spacing:.2em;color:var(--brass);font-weight:500}
 .gnav{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto;font-size:14px}
 .gnav a{color:var(--ink);text-decoration:none}

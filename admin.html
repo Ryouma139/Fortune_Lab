@@ -7,12 +7,13 @@
   <!-- 画面の色：選んだ色を描く前に当てる（ちらつき防止）。キーは src/lib/theme.ts の THEME_KEY -->
   <script>try{var t=localStorage.getItem('fortunelab.theme.v1');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>記事の管理｜FORTUNE LAB</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <script type="module" src="/src/admin/main.ts"></script>
 </head>
 <body class="admin">
   <header class="ad-head">
     <div class="ad-wrap">
-      <span class="ad-logo">FORTUNE LAB <small>記事の管理</small></span>
+      <span class="ad-logo"><img class="ad-logo-mark" src="/logo-mark.png" alt="" width="28" height="28">FORTUNE LAB <small>記事の管理</small></span>
       <nav id="ad-nav" hidden>
         <button type="button" class="ad-link" id="ad-articles">記事</button>
         <button type="button" class="ad-link" id="ad-stats">数字</button>
